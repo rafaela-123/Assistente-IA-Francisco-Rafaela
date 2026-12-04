@@ -15,13 +15,14 @@ A **Olura** é um assistente cognitivo pessoal projetado para gerar **briefings 
 
 - [Etapa 1 — Definição do Problema](docs/01-problema.md)
 - [Etapa 2 — Requisitos, Escopo e Critérios de Sucesso](docs/02-requisitos.md)
+- [Etapa 3 — Persona do Assistente](docs/03-persona.md)
 
 ## Roadmap das entregas (Desafios 01 e 02)
 
 ### Desafio 01 — Planejamento e Blueprint (Entrega: 07/12/2026 · Segunda)
 - [x] **Etapa 1 (01/12):** Criação do repositório no GitHub e definição inicial do problema (`docs/01-problema.md`)
 - [x] **Etapa 2 (02/12):** Refinamento do problema, público-alvo, requisitos, MoSCoW, escopo, limitações e critérios de sucesso (`docs/02-requisitos.md`)
-- [ ] **Etapa 3 (03/12):** Definição da persona conversacional (tom, linguagem e objetivos)
+- [x] **Etapa 3 (03/12):** Definição da persona conversacional (tom, linguagem e objetivos) (`docs/03-persona.md`)
 - [ ] **Etapa 4 (04/12):** Mapeamento de fluxos de conversação, *intents*, tratamento de erros e encaminhamento humano
 
 ### Desafio 02 — Protótipo Funcional e Validação (Entrega: 14/12/2026 · Segunda)

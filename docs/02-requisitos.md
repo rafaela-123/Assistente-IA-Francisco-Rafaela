@@ -45,7 +45,7 @@ Profissionais com rotina corrida acumulam compromissos de trabalho e demandas pe
 ## Requisitos não funcionais
 
 - **RNF01 — Desempenho:** Responder às solicitações de briefing, registro ou consulta em até **5 segundos** em condições normais de uso.
-- **RNF02 — Usabilidade e baixa carga cognitiva:** Entregar o briefing diário em tópicos escaneáveis com no máximo **120 palavras** (no resumo padrão) e permitir concluir fluxos comuns em até **3 mensagens**.
+- **RNF02 — Usabilidade e adaptação por carga cognitiva:** Adaptar automaticamente as respostas ao volume e à complexidade da solicitação: em cenários de **carga cognitiva baixa (entropia baixa)**, manter o *briefing* padrão em até **120 palavras** e concluir fluxos comuns em até **3 mensagens**; em cenários de **carga cognitiva alta (entropia alta)** — múltiplas demandas, análises ou procedimentos — não aplicar o limite de 120 palavras, ampliando o detalhamento necessário organizado em tópicos e etapas, sem informações irrelevantes.
 - **RNF03 — Responsividade:** Operar de forma legível e funcional em navegadores de celular e computador via chat web responsivo.
 - **RNF04 — Clareza de linguagem:** Usar português claro, objetivo e livre de jargões técnicos.
 - **RNF05 — Portabilidade de plataforma:** Manter requisitos, prompts e fluxos documentados de forma desacoplada para viabilizar implementação em **Botpress**, **Flowise** ou **Dify** (incluindo execução local).
@@ -54,7 +54,7 @@ Profissionais com rotina corrida acumulam compromissos de trabalho e demandas pe
 ## Regras de negócio
 
 - **RN01 — Privacidade e LGPD (Lei nº 13.709/2018):** Não solicitar nem armazenar dados pessoais sensíveis (CPF, senhas, dados bancários, informações médicas ou dados sigilosos de clientes/empresas).
-- **RN02 — Limite de foco diário:** O bloco de prioridades do briefing diário deve destacar no máximo **3 itens principais** por vez para evitar sobrecarga mental.
+- **RN02 — Limite de foco diário e estrutura visual:** Priorizar frases curtas (uma ideia por vez), organizar as informações em tópicos escaneáveis (usando títulos e subtítulos quando contribuírem para a organização), destacar até **3 prioridades principais** por vez e preservar a clareza visual independentemente do tamanho da resposta.
 - **RN03 — Supervisão humana:** A Olura recomenda prioridades e reagendamentos, mas não executa exclusões definitivas nem mudanças críticas sem confirmação do usuário.
 - **RN04 — Limite de atuação:** A Olura é uma ferramenta de organização pessoal e não fornece aconselhamento médico, psicológico, jurídico ou financeiro.
 
@@ -62,7 +62,7 @@ Profissionais com rotina corrida acumulam compromissos de trabalho e demandas pe
 
 | Categoria | Significado | Itens da Olura |
 | :--- | :--- | :--- |
-| **Must** | Indispensável | RF01 (Briefing diário com Top 3), RF02 (Captura rápida), RF04 (Consulta de agenda/pendências), RF05 (Concluir/remarcar), RF08 (Fallback), RNF02 (Respostas curtas ≤ 120 palavras e ≤ 3 mensagens), RNF06 (Não inventar dados), RN01 (LGPD) |
+| **Must** | Indispensável | RF01 (Briefing diário com Top 3), RF02 (Captura rápida), RF04 (Consulta de agenda/pendências), RF05 (Concluir/remarcar), RF08 (Fallback), RNF02 (Adaptação por entropia: ≤ 120 palavras em baixa carga, detalhamento estruturado em alta carga e ≤ 3 mensagens), RNF06 (Não inventar dados), RN01 (LGPD), RN02 (Estrutura visual e Top 3) |
 | **Should** | Importante | RF03 (Separação automática Top 3 vs. fila secundária), RF06 (Check-out / replanejamento de fim de dia), RF07 (Modo foco: próxima ação), RNF01 (Resposta ≤ 5s) |
 | **Could** | Desejável | Categorização rápida por contexto (`trabalho` / `pessoal`); opção de resumo em texto pronto para copiar; pergunta rápida de satisfação (nota 1 a 5) ao final do briefing |
 | **Won't (por agora)** | Fica para depois | Integração automática com Google Calendar, Outlook, Slack, Trello ou Jira; disparo proativo agendado por WhatsApp Business API ou SMS; comandos por voz/áudio; gestão colaborativa de equipes; leitura ou envio automático de e-mails |
@@ -99,5 +99,5 @@ Profissionais com rotina corrida acumulam compromissos de trabalho e demandas pe
 | :--- | :--- | :--- |
 | **Resolução** | Pelo menos **85%** dos cenários do roteiro de testes (briefing, captura, consulta, conclusão e replanejamento) concluídos corretamente sem inventar dados | Percentual de aprovação nos testes conversacionais (aula 11/12) |
 | **Rapidez** | Tempo médio de resposta igual ou inferior a **5 segundos** por interação | Medição do tempo de resposta durante os testes do protótipo |
-| **Redução de carga cognitiva** | **100%** dos briefings de teste entregues com no máximo 3 prioridades, até 120 palavras e conclusão de tarefas frequentes em até 3 mensagens | Revisão das transcrições dos testes |
+| **Redução de carga cognitiva** | **100%** dos testes respeitando até 3 prioridades destacadas, limite de 120 palavras em baixa carga (entropia baixa), organização em tópicos/etapas sem limite fixo de palavras em alta carga (entropia alta) e fluxos comuns em até 3 mensagens | Revisão das transcrições dos testes |
 | **Satisfação** | Nota média **≥ 4,0 (de 1 a 5)** atribuída por usuários testadores quanto à clareza do briefing e facilidade de uso | Questionário rápido pós-teste (Google Forms) |
