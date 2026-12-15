@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Olura v2 — Instrumento Editorial de Precisão (Neo-Swiss)</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap');
+
+    :root {
+      --bg-paper: #F7F6F3;
+      --bg-surface: #FFFFFF;
+      --obsidian: #0A0A0D;
+      --obsidian-soft: #15151A;
+      --signal: #FF4D00;
+      --signal-hover: #E04400;
+      --signal-burnt: #B83200;
+      --cobalt: #0038D9;
+      --cobalt-light: #6EA8FF;
+      --slate: #4A4A52;
+      --steel: #73737C;
+      --aluminum: #B8B8C2;
+      --success: #006B3F;
+      --error: #C41E00;
+
+      --font-display: 'Space Grotesk', system-ui, sans-serif;
+      --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      --radius-block: 6px;
+      --radius-badge: 2px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg-paper);
+      color: var(--obsidian);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Barra de controle do protótipo (oculta no ?clean=1) */
+    .proto-bar {
+      background: var(--obsidian);
+      color: var(--bg-paper);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      border-bottom: 2px solid var(--signal);
+    }
+    body.clean-mode .proto-bar { display: none; }
+
+    .proto-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .proto-btn {
+      background: transparent;
+      color: var(--aluminum);
+      border: 1px solid #3A3A44;
+      border-radius: var(--radius-badge);
+      padding: 6px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .proto-btn.active {
+      background: var(--signal);
+      border-color: var(--signal);
+      color: var(--obsidian);
+      font-weight: 700;
+    }
+
+    /* Shell Principal */
+    .app-shell {
+      max-width: 840px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-paper);
+    }
+    body.mobile-preview .app-shell {
+      width: 390px;
+      max-width: 390px;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    /* Cabeçalho Fixo Neo-Swiss */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--bg-surface);
+      border-bottom: 1.5px solid var(--obsidian);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .brand-top-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: var(--obsidian);
+      margin: 0;
+    }
+
+    .badge-ai {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: var(--radius-badge);
+      border: 1px solid var(--cobalt);
+      background: var(--bg-paper);
+      color: var(--cobalt);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .brand-status {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--slate);
+      letter-spacing: 0.03em;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Botões & Foco Visível WCAG 2.2 (≥ 44px) */
+    .btn-secondary {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-block);
+      border: 1.5px solid var(--obsidian);
+      background: var(--bg-surface);
+      color: var(--obsidian);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-secondary:hover { background: var(--bg-paper); }
+
+    .btn-primary-signal {
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: var(--radius-block);
+      border: 1.5px solid var(--obsidian);
+      background: var(--signal);
+      color: var(--obsidian);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .btn-primary-signal:hover { background: var(--signal-hover); }
+
+    .btn-dark {
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: var(--radius-block);
+      border: 1.5px solid var(--obsidian);
+      background: var(--obsidian);
+      color: var(--bg-paper);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .btn-secondary:focus-visible,
+    .btn-primary-signal:focus-visible,
+    .btn-dark:focus-visible,
+    .chip:focus-visible,
+    .cmd-card:focus-visible,
+    .composer-input:focus-visible {
+      outline: 3px solid var(--cobalt);
+      outline-offset: 2px;
+    }
+
+    /* Telas */
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding: 24px 20px 24px;
+      gap: 18px;
+    }
+    .screen.active { display: flex; }
+
+    /* ================= TELA 1: BOAS-VINDAS ================= */
+    .welcome-wrap {
+      margin: auto 0;
+      width: 100%;
+      max-width: 680px;
+      align-self: center;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .kicker-mono {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--cobalt);
+      text-transform: uppercase;
+    }
+
+    .welcome-title {
+      font-family: var(--font-display);
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: -0.035em;
+      color: var(--obsidian);
+      margin: 0;
+    }
+
+    .underline-signal {
+      display: inline-block;
+      border-bottom: 4px solid var(--signal);
+      padding-bottom: 2px;
+    }
+
+    .welcome-sub {
+      font-size: 15px;
+      color: var(--slate);
+      margin: 0;
+      max-width: 560px;
+    }
+
+    .cmd-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .cmd-card {
+      min-height: 56px;
+      padding: 14px 16px;
+      border-radius: var(--radius-block);
+      border: 1.5px solid var(--obsidian);
+      background: var(--bg-surface);
+      color: var(--obsidian);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+    }
+    .cmd-card:hover { background: #EFECE4; }
+
+    .cmd-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .cmd-idx {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--signal-burnt);
+    }
+
+    .cmd-arrow {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--obsidian);
+    }
+
+    /* ================= CHAT & ESTADOS ================= */
+    .msg-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      width: 100%;
+      min-width: 0;
+    }
+    .msg-row.user { justify-content: flex-end; }
+
+    .ai-glyph {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .msg-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+      max-width: 90%;
+    }
+    .msg-row.user .msg-stack {
+      align-items: flex-end;
+      flex: 0 1 auto;
+      width: auto;
+      min-width: 0;
+      max-width: 82%;
+    }
+
+    .bubble-user {
+      background: var(--obsidian);
+      color: var(--bg-paper);
+      border-left: 4px solid var(--signal);
+      border-radius: var(--radius-block);
+      padding: 14px 16px;
+      font-size: 15px;
+      line-height: 1.5;
+      max-width: 100%;
+      overflow-wrap: break-word;
+    }
+
+    .bubble-ai-clean {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--obsidian);
+      border-radius: var(--radius-block);
+      padding: 13px 16px;
+      font-size: 15px;
+      color: var(--obsidian);
+      max-width: 100%;
+      overflow-wrap: break-word;
+    }
+
+    /* Faixa Dual-API com micro-grade pontilhada */
+    .telemetry-strip {
+      background-color: var(--bg-surface);
+      background-image: radial-gradient(rgba(10, 10, 13, 0.08) 1px, transparent 1px);
+      background-size: 14px 14px;
+      border: 1.5px solid var(--cobalt);
+      border-radius: var(--radius-block);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: var(--radius-badge);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      width: fit-content;
+    }
+    .pill-cobalt { background: var(--cobalt); color: #FFFFFF; }
+    .pill-signal { background: var(--signal); color: var(--obsidian); }
+    .pill-outline-cobalt {
+      background: transparent;
+      border: 1px solid var(--cobalt-light);
+      color: var(--cobalt-light);
+    }
+    .pill-success { background: var(--success); color: #FFFFFF; }
+    .pill-error { background: var(--error); color: #FFFFFF; }
+
+    /* ================= TELA 2: BLOCO MONOLÍTICO TOP 3 ================= */
+    .monolith-card {
+      background: var(--obsidian);
+      color: var(--bg-paper);
+      border-radius: var(--radius-block);
+      padding: 20px;
+      width: 100%;
+    }
+
+    .monolith-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #2A2A32;
+    }
+
+    .monolith-title {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--bg-paper);
+      margin: 0;
+    }
+
+    .monolith-date {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--aluminum);
+    }
+
+    .top3-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .top3-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid #2A2A32;
+    }
+    .top3-row:last-child { border-bottom: none; }
+
+    .top3-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .top3-num {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--signal);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .top3-time {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--aluminum);
+      flex-shrink: 0;
+    }
+
+    .top3-label {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--bg-paper);
+    }
+
+    .monolith-foot {
+      margin-top: 4px;
+      padding-top: 12px;
+      border-top: 1px solid #2A2A32;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--aluminum);
+    }
+
+    .link-cobalt-light {
+      color: var(--cobalt-light);
+      font-weight: 600;
+      text-decoration: none;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .audit-dark {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: var(--radius-badge);
+      background: var(--obsidian-soft);
+      border: 1px solid #2E3440;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--cobalt-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .audit-light {
+      margin-top: 14px;
+      padding: 9px 12px;
+      border-radius: var(--radius-badge);
+      background: var(--bg-paper);
+      border: 1px solid var(--cobalt);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--cobalt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    body.hide-audit .audit-dark,
+    body.hide-audit .audit-light { display: none; }
+
+    .chips-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-block);
+      border: 1.5px solid var(--obsidian);
+      background: var(--bg-surface);
+      color: var(--obsidian);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip:hover { background: #EFECE4; }
+
+    /* ================= TELA 3: CONFIRMAÇÃO RN03 & PLANO B ================= */
+    .alert-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--obsidian);
+      border-left: 5px solid var(--error);
+      border-radius: var(--radius-block);
+      padding: 18px;
+      width: 100%;
+    }
+
+    .alert-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--obsidian);
+      margin: 10px 0 6px 0;
+    }
+
+    .alert-desc {
+      font-size: 14px;
+      color: var(--slate);
+      margin: 0 0 14px 0;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* ================= COMPOSER FIXO ================= */
+    .composer-wrap {
+      position: sticky;
+      bottom: 0;
+      background: var(--bg-paper);
+      border-top: 1.5px solid var(--obsidian);
+      padding: 12px 20px 14px;
+    }
+
+    .composer {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--obsidian);
+      border-radius: var(--radius-block);
+      padding: 4px 6px 4px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .composer-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      color: var(--obsidian);
+      min-height: 48px;
+    }
+    .composer-input::placeholder { color: var(--slate); }
+    .composer-input:focus { outline: none; }
+
+    .composer-hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--slate);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 600px) {
+      .app-header { padding: 10px 14px; gap: 8px; }
+      .header-actions { width: 100%; justify-content: space-between; }
+      .header-actions .btn-secondary { min-height: 44px; flex: 1; padding: 0 10px; font-size: 13px; }
+      .screen { padding: 12px 14px 14px; gap: 10px; }
+      .welcome-title { font-size: 26px; }
+      .cmd-grid { grid-template-columns: 1fr; }
+      .msg-stack { max-width: 100%; gap: 8px; }
+      .msg-row.user .msg-stack { max-width: 94%; }
+      .ai-glyph { display: none; }
+      .bubble-user, .bubble-ai-clean { padding: 10px 12px; font-size: 14px; line-height: 1.4; }
+      .telemetry-strip { padding: 8px 10px; gap: 6px; }
+      .telemetry-strip .pill { font-size: 10px; padding: 3px 7px; }
+      .monolith-card { padding: 14px; }
+      .monolith-head { padding-bottom: 10px; flex-wrap: wrap; }
+      .monolith-title { font-size: 15px; }
+      .top3-row { flex-direction: column; align-items: flex-start; gap: 6px; padding: 9px 0; }
+      .top3-left { gap: 10px; width: 100%; }
+      .top3-num { font-size: 20px; }
+      .top3-label { font-size: 14px; line-height: 1.35; }
+      .monolith-foot { padding-top: 8px; font-size: 12px; }
+      .audit-dark, .audit-light { font-size: 10.5px; padding: 8px 10px; margin-top: 8px; gap: 4px; overflow-wrap: anywhere; }
+      .chips-inline { gap: 6px; }
+      .chip { padding: 0 10px; font-size: 12px; min-height: 44px; }
+      .composer-wrap { padding: 8px 14px 10px; }
+      .composer { padding: 3px 5px 3px 10px; gap: 8px; }
+      .composer-input { min-height: 44px; font-size: 14px; width: 0; }
+      .composer-wrap .btn-primary-signal { padding: 0 14px; font-size: 13px; }
+      .composer-hint { font-size: 11px; gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de alternância do protótipo -->
+  <div class="proto-bar">
+    <div><strong>OLURA v2 · NEO-SWISS</strong> (Disciplina 85/12/3 · WCAG 2.2 AA)</div>
+    <div class="proto-tabs">
+      <button class="proto-btn active" onclick="showScreen('tela1', this)">01 Boas-vindas</button>
+      <button class="proto-btn" onclick="showScreen('tela2', this)">02 Briefing Top 3</button>
+      <button class="proto-btn" onclick="showScreen('tela3', this)">03 Confirmação RN03</button>
+      <button class="proto-btn" id="auditToggle" onclick="toggleAudit()">Auditoria: ON</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Cabeçalho fixo com transparência obrigatória -->
+    <header class="app-header">
+      <div class="brand-group">
+        <svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
+          <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
+          <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
+          <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+        </svg>
+        <div class="brand-info">
+          <div class="brand-top-line">
+            <h1 class="brand-title">Olura</h1>
+            <span class="badge-ai">AGENTE DE IA</span>
+          </div>
+          <div class="brand-status">■ PRONTO · TOP 3 DIÁRIO</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-secondary" onclick="showScreen('tela1')">Início</button>
+        <button class="btn-secondary" onclick="showScreen('tela3')">Falar com pessoa</button>
+      </div>
+    </header>
+
+    <!-- ==================== TELA 1: BOAS-VINDAS / EMPTY STATE ==================== -->
+    <main id="tela1" class="screen active" aria-label="Tela inicial Olura">
+      <div class="welcome-wrap">
+        <div class="kicker-mono">SISTEMA DE BRIEFING DIÁRIO · DUAL-API GROQ + GEMINI</div>
+        <h2 class="welcome-title">
+          Ruído fora.<br />
+          <span class="underline-signal">Três prioridades</span> no foco.
+        </h2>
+        <p class="welcome-sub">
+          Escreva o que precisa resolver hoje em linguagem natural. A Olura filtra a sobrecarga, extrai suas 3 ações críticas e registra o restante com auditoria aberta.
+        </p>
+
+        <div class="cmd-grid">
+          <button class="cmd-card" onclick="showScreen('tela2')">
+            <span class="cmd-left"><span class="cmd-idx">01</span><span>Gerar meu briefing de hoje</span></span>
+            <span class="cmd-arrow">→</span>
+          </button>
+          <button class="cmd-card" onclick="showScreen('tela2')">
+            <span class="cmd-left"><span class="cmd-idx">02</span><span>Registrar nova tarefa</span></span>
+            <span class="cmd-arrow">→</span>
+          </button>
+          <button class="cmd-card" onclick="showScreen('tela3')">
+            <span class="cmd-left"><span class="cmd-idx">03</span><span>Remarcar compromisso</span></span>
+            <span class="cmd-arrow">→</span>
+          </button>
+          <button class="cmd-card" onclick="showScreen('tela2')">
+            <span class="cmd-left"><span class="cmd-idx">04</span><span>Ver fila secundária</span></span>
+            <span class="cmd-arrow">→</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== TELA 2: BRIEFING DIÁRIO & BLOCO MONOLÍTICO TOP 3 ==================== -->
+    <main id="tela2" class="screen" aria-label="Briefing diário e Top 3 prioridades">
+      <div class="msg-row user">
+        <div class="msg-stack">
+          <div class="bubble-user">
+            Preciso organizar minha manhã: reunião com o time às 09:30, revisar proposta v2 e confirmar meu médico à tarde.
+          </div>
+        </div>
+      </div>
+
+      <div class="msg-row ai">
+        <svg class="ai-glyph" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
+          <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
+          <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
+          <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+        </svg>
+
+        <div class="msg-stack">
+          <div class="telemetry-strip">
+            <span class="pill pill-cobalt">● GROQ · EXTRAÇÃO 142MS</span>
+            <span class="pill pill-cobalt">● GEMINI · SÍNTESE 510MS</span>
+          </div>
+
+          <div class="bubble-ai-clean">
+            Anotado. Separei suas <strong>3 prioridades executáveis</strong> — o restante ficou na fila secundária.
+          </div>
+
+          <!-- BLOCO MONOLÍTICO OBSIDIANA -->
+          <section class="monolith-card" aria-label="Top 3 prioridades do dia">
+            <div class="monolith-head">
+              <h2 class="monolith-title">TOP 3 PRIORIDADES DO DIA</h2>
+              <span class="monolith-date">SEG · 14 DEZ</span>
+            </div>
+
+            <ul class="top3-list">
+              <li class="top3-row">
+                <div class="top3-left">
+                  <span class="top3-num">01</span>
+                  <span class="top3-time">09:30</span>
+                  <span class="top3-label">Reunião de alinhamento com o time</span>
+                </div>
+                <span class="pill pill-signal">EM 25 MIN</span>
+              </li>
+
+              <li class="top3-row">
+                <div class="top3-left">
+                  <span class="top3-num">02</span>
+                  <span class="top3-time">11:00</span>
+                  <span class="top3-label">Revisar proposta comercial (v2)</span>
+                </div>
+                <span class="pill pill-outline-cobalt">FOCO 45 MIN</span>
+              </li>
+
+              <li class="top3-row">
+                <div class="top3-left">
+                  <span class="top3-num">03</span>
+                  <span class="top3-time">14:00</span>
+                  <span class="top3-label">Confirmar consulta médica</span>
+                </div>
+                <span class="pill pill-success">✓ ANOTADO</span>
+              </li>
+            </ul>
+
+            <div class="monolith-foot">
+              <span>2 tarefas menores na fila secundária</span>
+              <a class="link-cobalt-light" href="#fila" onclick="return false;">Ver depois →</a>
+            </div>
+
+            <div class="audit-dark">
+              <span>[MODO AUDITORIA] ROTA: GROQ(142ms) → GEMINI(510ms)</span>
+              <span>INTENT: daily_briefing · WCAG AA</span>
+            </div>
+          </section>
+
+          <div class="chips-inline">
+            <button class="chip">Concluir 01</button>
+            <button class="chip" onclick="showScreen('tela3')">Remarcar 09:30</button>
+            <button class="chip">Adicionar tarefa</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== TELA 3: CONFIRMAÇÃO RN03 & PLANO B / HANDOFF ==================== -->
+    <main id="tela3" class="screen" aria-label="Confirmação e Plano B">
+      <div class="msg-row user">
+        <div class="msg-stack">
+          <div class="bubble-user">
+            Remarca a reunião das 09:30 para amanhã no mesmo horário.
+          </div>
+        </div>
+      </div>
+
+      <div class="msg-row ai">
+        <svg class="ai-glyph" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#0038D9"/>
+          <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
+          <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
+          <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+        </svg>
+
+        <div class="msg-stack">
+          <section class="alert-card" aria-label="Confirmação obrigatória RN03">
+            <span class="pill pill-error">▲ CONFIRMAÇÃO OBRIGATÓRIA · RN03</span>
+            <h2 class="alert-title">Confirmar alteração na agenda</h2>
+            <p class="alert-desc">
+              Deseja mover <strong>“Reunião de alinhamento com o time”</strong> de hoje (<span style="font-family:var(--font-mono); font-size:13px;">09:30</span>) para amanhã, terça-feira (<span style="font-family:var(--font-mono); font-size:13px;">09:30</span>)?
+            </p>
+            <div class="card-actions">
+              <button class="btn-primary-signal">Confirmar reagendamento</button>
+              <button class="btn-secondary">Manter horário atual</button>
+            </div>
+            <div class="audit-light">
+              <span>[MODO AUDITORIA] GROQ: reschedule_event (118ms)</span>
+              <span>GATE: RN03_USER_CONFIRM</span>
+            </div>
+          </section>
+
+          <section class="alert-card" aria-label="Plano B e atendimento humano">
+            <span class="pill pill-error">✕ CONEXÃO INDISPONÍVEL · PLANO B</span>
+            <h2 class="alert-title">Não consegui conectar à agenda agora</h2>
+            <p class="alert-desc">
+              Seu pedido não foi perdido. Tente novamente em instantes, use o menu rápido ou fale direto com uma pessoa.
+            </p>
+            <div class="card-actions">
+              <button class="btn-dark">Tentar novamente</button>
+              <button class="btn-secondary">Usar menu rápido</button>
+              <button class="btn-secondary">Falar com pessoa</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Composer inferior fixo -->
+    <footer class="composer-wrap">
+      <div class="composer">
+        <input class="composer-input" type="text" placeholder="Escreva uma tarefa, compromisso ou peça seu briefing..." aria-label="Mensagem para Olura" />
+        <button class="btn-primary-signal" aria-label="Enviar mensagem">Enviar →</button>
+      </div>
+      <div class="composer-hint">
+        <span>Olura · Agente de IA — Revise compromissos críticos antes de confirmar.</span>
+        <span style="font-family:var(--font-mono); font-weight:700; color:var(--cobalt);">DUAL-API: GROQ + GEMINI</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    function showScreen(id, btn) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(id);
+      if (target) target.classList.add('active');
+      if (btn) {
+        document.querySelectorAll('.proto-btn').forEach(b => {
+          if (b.id !== 'auditToggle') b.classList.remove('active');
+        });
+        btn.classList.add('active');
+      }
+    }
+    function toggleAudit() {
+      document.body.classList.toggle('hide-audit');
+      const btn = document.getElementById('auditToggle');
+      btn.textContent = document.body.classList.contains('hide-audit') ? 'Auditoria: OFF' : 'Auditoria: ON';
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('clean') === '1') document.body.classList.add('clean-mode');
+    if (params.get('mobile') === '1') document.body.classList.add('mobile-preview');
+    if (params.get('view')) showScreen(params.get('view'));
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" fill="none">
+  <!-- Estrato 01: Arco Superior em U invertido (Laranja-Sinal #FF4D00) -->
+  <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
+  <!-- Estrato 02A & 02B: Pilares Centrais (Papel Suíço #F7F6F3 para fundo escuro) -->
+  <rect x="12" y="27" width="11" height="10" fill="#F7F6F3"/>
+  <rect x="41" y="27" width="11" height="10" fill="#F7F6F3"/>
+  <!-- Estrato 03: Arco Inferior em U (Papel Suíço #F7F6F3 para fundo escuro) -->
+  <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#F7F6F3"/>
+</svg>

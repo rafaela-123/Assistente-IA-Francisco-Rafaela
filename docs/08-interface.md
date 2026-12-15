@@ -1,0 +1,79 @@
+# Interface e jornada — Olura
+
+**Dupla:** Francisco e Rafaela · **Disciplina:** Planejamento de Assistentes em IA (CETAM Maués) · **Aula 08 (11/12/2026)**
+
+## Identidade do assistente
+
+A interface da **Olura v2** adota o conceito **Instrumento Editorial de Precisão (Neo-Swiss)**, desenhado para eliminar ruído visual, destacar até **3 prioridades por vez** (RN02) e manter transparência sobre o processamento Dual-API (**Groq + Google Gemini**) e o **Modo Auditoria**.
+
+### Avatar, cores e tipografia (Design Tokens)
+
+- **Nome e transparência:** Cabeçalho fixo com o símbolo geométrico da Olura (`docs/prototipo/assets/olura_icon.svg`), título **Olura**, selo **`AGENTE DE IA`**, status em tempo real (`■ PRONTO · TOP 3 DIÁRIO`) e botões fixos de saída rápida (**`Início`** e **`Falar com pessoa`**).
+- **Paleta principal (Light Mode editorial):**
+  - Fundo principal (`--bg-paper`): `#F7F6F3`
+  - Superfície / Cards (`--bg-surface`): `#FFFFFF`
+  - Bloco de foco / Contraste máximo (`--obsidian`): `#0A0A0D`
+  - Ação principal / Urgência (`--signal` / `--signal-burnt`): `#FF4D00` / `#B83200`
+  - Telemetria e destaque IA (`--cobalt` / `--cobalt-light`): `#0038D9` / `#6EA8FF`
+  - Texto secundário (`--slate`): `#4A4A52`
+  - Semânticas: Sucesso `#006B3F` · Erro `#C41E00`
+- **Tipografia:**
+  - Títulos (`--font-display`): `Space Grotesk` (`600` / `700`)
+  - Corpo e mensagens do chat (`--font-sans`): `IBM Plex Sans` (`15px`, altura de linha `1.5`)
+  - Horários, telemetria e auditoria (`--font-mono`): `JetBrains Mono`
+- **Brand Sheet visual:** [brand_sheet_olura.html](prototipo/brand_sheet_olura.html) · ![Identidade visual Olura](prototipo/previews/olura_brand_sheet.png)
+
+## Mapa da jornada
+
+Situação mapeada: **Organização da manhã com captura de demandas + geração de briefing Top 3 + tratamento de reagendamento/falha**.
+
+| Etapa | O que o usuário faz | O que sente | Oportunidade de melhoria aplicada |
+| :--- | :--- | :--- | :--- |
+| **1. Descobre** | Abre o chat web da Olura no celular ou PC antes de iniciar o expediente | Curioso e sobrecarregado com demandas dispersas | Cabeçalho claro com selo `AGENTE DE IA`, frase direta (*"Ruído fora. Três prioridades no foco."*) e 4 cartões de comando rápido (`01`–`04`) |
+| **2. Pede ajuda** | Clica em `01 Gerar meu briefing de hoje` ou digita várias tarefas em linguagem natural | Aliviado por não precisar preencher formulários, mas ansioso pelo resultado | Telemetria visível (`GROQ · EXTRAÇÃO` / `GEMINI · SÍNTESE`), evitando silêncio durante o processamento |
+| **3. Resolve** | Recebe o bloco monolítico **TOP 3 PRIORIDADES DO DIA** e usa chips rápidos (`Concluir 01`, `Remarcar 09:30`) | Focado e no controle, sem excesso de texto | Separar excesso na *fila secundária*, limitar botões rápidos a 3 opções e exibir trilha `[MODO AUDITORIA]` quando ativada |
+| **4. Confirma ou transfere** | Solicita remarcar um compromisso ou enfrenta falha de conexão da API | Receoso de perder dados ou apagar algo por engano | Card explícito de **Confirmação Obrigatória (RN03)** + **Plano B** com botões `Tentar novamente`, `Usar menu rápido` e `Falar com pessoa` |
+
+## Telas e link do protótipo
+
+- **Protótipo navegável HTML (desktop e mobile):** [prototipo_olura.html](prototipo/prototipo_olura.html) *(permite alternar entre as 3 telas e ligar/desligar o botão `Auditoria: ON`)*
+- **Brand Sheet:** [brand_sheet_olura.html](prototipo/brand_sheet_olura.html)
+
+### As 3 telas principais
+
+1. **Tela 1 — Boas-vindas (`tela1`):** Apresenta a Olura como agente de IA, explica a proposta de valor em 2 linhas e oferece 4 atalhos numerados (`01 Gerar meu briefing de hoje`, `02 Registrar nova tarefa`, `03 Remarcar compromisso`, `04 Ver fila secundária`) mais campo de texto livre.
+   ![Tela 1 — Boas-vindas](prototipo/previews/tela_01_boas_vindas.png)
+
+2. **Tela 2 — Fluxo principal: Briefing Top 3 (`tela2`):** Mostra a mensagem em linguagem natural do usuário, pílulas de telemetria (`GROQ · EXTRAÇÃO 142MS` e `GEMINI · SÍNTESE 510MS`), o bloco **TOP 3 PRIORIDADES DO DIA** com horários e prazos, link para a fila secundária, barra `[MODO AUDITORIA]` e chips rápidos.
+   ![Tela 2 — Briefing Top 3 (Desktop)](prototipo/previews/tela_02_briefing_top3.png)
+   ![Tela 2 — Briefing Top 3 (Mobile)](prototipo/previews/tela_02_mobile_top3.png)
+
+3. **Tela 3 — Confirmação RN03 e Plano B / Handoff (`tela3`):** Exibe a confirmação humana obrigatória antes de alterar a agenda (`Confirmar reagendamento` / `Manter horário atual`, com `GATE: RN03_USER_CONFIRM`) e o card de recuperação de falha (`CONEXÃO INDISPONÍVEL · PLANO B`) com acesso direto a `Tentar novamente`, `Usar menu rápido` ou `Falar com pessoa`.
+   ![Tela 3 — Confirmação RN03 e Plano B](prototipo/previews/tela_03_confirmacao_planob.png)
+
+## Mensagens principais
+
+| Situação | Mensagem na interface da Olura | Regra aplicada |
+| :--- | :--- | :--- |
+| **Boas-vindas** | *"Ruído fora. Três prioridades no foco. Escreva o que precisa resolver hoje em linguagem natural."* | Transparência (`AGENTE DE IA`) + convite claro |
+| **Processando** | Pílulas de estado: `● GROQ · EXTRAÇÃO` / `● GEMINI · SÍNTESE` | Heurística de Nielsen: mostrar o que está acontecendo |
+| **Entrega do Briefing** | *"Anotado. Separei suas 3 prioridades executáveis — o restante ficou na fila secundária."* | Baixa carga cognitiva (≤ 120 palavras / Top 3) |
+| **Confirmação crítica** | *"Deseja mover 'Reunião de alinhamento com o time' de hoje (09:30) para amanhã, terça-feira (09:30)?"* | Supervisão humana obrigatória (`RN03`) |
+| **Plano B / Erro sem frustração** | *"Não consegui conectar à agenda agora. Seu pedido não foi perdido. Tente novamente em instantes, use o menu rápido ou fale direto com uma pessoa."* | Recuperação de erro sem código técnico (Aula 08, p. 14–16) |
+
+## Checklist de acessibilidade (WCAG 2.2 AA)
+
+| Item | Verificação na Olura | Status |
+| :--- | :--- | :---: |
+| **Contraste (≥ 4,5:1)** | Texto principal `#0A0A0D` sobre `#F7F6F3` / `#FFFFFF`, texto branco sobre `#0A0A0D` no bloco Top 3 e uso de `--signal-burnt` (`#B83200`) em textos laranja sobre fundo claro | **Aprovado** |
+| **Não usar só a cor** | Status usam ícones/prefixos textuais (`●`, `✓`, `▲`, `✕`) junto com texto explícito | **Aprovado** |
+| **Leitor de tela** | Marcos semânticos (`<header>`, `<main>`), atributos `aria-label` nos cards e `aria-hidden="true"` nos ícones decorativos | **Aprovado** |
+| **Teclado e toque** | Botões e cartões de comando nativos (`<button>`) com área clicável ampla e espaçamento adequado para celular | **Aprovado** |
+| **Zoom e responsividade** | Layout fluido testado em desktop e viewport mobile (`tela_02_mobile_top3.png`) com `IBM Plex Sans 15px` | **Aprovado** |
+| **Tempo e saída** | Sem limites de tempo para o usuário responder; botões `Início` e `Falar com pessoa` sempre disponíveis no topo | **Aprovado** |
+
+## Melhorias previstas
+
+1. Conectar o campo de entrada (`composer-input`) e os botões de ação do `prototipo_olura.html` diretamente ao backend/webhook do **Flowise** (atualmente a navegação entre as 3 telas e o botão `Auditoria: ON` são interativos, mas os botões de envio e ação ainda não disparam chamadas reais).
+2. Permitir expandir/recolher a **fila secundária** diretamente no card monolítico da Tela 2.
+3. Adicionar indicador de foco visível reforçado (`:focus-visible`) em todos os chips e botões secundários para navegação 100% por teclado.

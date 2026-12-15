@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Olura v2 — Prancha de Identidade Visual &amp; Estados da IA (Neo-Swiss)</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap');
+
+    :root {
+      --paper: #F7F6F3;
+      --surface: #FFFFFF;
+      --obsidian: #0A0A0D;
+      --signal: #FF4D00;
+      --signal-burnt: #B83200;
+      --cobalt: #0038D9;
+      --success: #006B3F;
+      --error: #C41E00;
+      --slate: #4A4A52;
+      --steel: #73737C;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      width: 1400px;
+      height: 960px;
+      background: var(--paper);
+      color: var(--obsidian);
+      font-family: 'IBM Plex Sans', system-ui, sans-serif;
+      padding: 36px 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* Topo Editorial Neo-Swiss */
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--obsidian);
+      padding-bottom: 18px;
+    }
+
+    .logo-lockup {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .wordmark {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      line-height: 1;
+      color: var(--obsidian);
+    }
+
+    .subtitle {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--slate);
+      margin-top: 4px;
+    }
+
+    .top-badges {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tag-tech {
+      background: var(--cobalt);
+      color: #FFFFFF;
+      border-radius: 2px;
+      padding: 8px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .tag-signal {
+      background: var(--signal);
+      color: var(--obsidian);
+      border-radius: 2px;
+      padding: 8px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .section-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--obsidian);
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-label span {
+      color: var(--cobalt);
+    }
+
+    /* 01 · Paleta de Impacto 85/12/3 */
+    .grid-tokens {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }
+
+    .swatch {
+      background: var(--surface);
+      border: 1.5px solid var(--obsidian);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .swatch-box {
+      height: 76px;
+      padding: 10px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      border-bottom: 1.5px solid var(--obsidian);
+    }
+
+    .swatch-split {
+      height: 76px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-bottom: 1.5px solid var(--obsidian);
+    }
+
+    .swatch-half {
+      padding: 10px 8px;
+      display: flex;
+      align-items: flex-end;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .swatch-meta {
+      padding: 10px 12px;
+    }
+
+    .hex {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--obsidian);
+    }
+
+    .tok {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--slate);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    /* 02 · Os 4 Estados Visuais da IA */
+    .grid-states {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .state-card {
+      background: var(--surface);
+      border: 1.5px solid var(--obsidian);
+      border-radius: 6px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .state-card.cobalt-border {
+      border-color: var(--cobalt);
+    }
+
+    .state-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .state-id {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .state-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--obsidian);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 2px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      width: fit-content;
+    }
+
+    .progress-track {
+      height: 4px;
+      width: 100%;
+      background: var(--obsidian);
+      border-radius: 0;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 64%;
+      background: var(--signal);
+    }
+
+    .microcopy {
+      font-size: 13px;
+      color: var(--slate);
+      line-height: 1.4;
+    }
+
+    /* Bottom Grid: Escala do Símbolo + Tipografia Tripartite */
+    .bottom {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+    }
+
+    .info-card {
+      background: var(--surface);
+      border: 1.5px solid var(--obsidian);
+      border-radius: 6px;
+      padding: 16px 20px;
+    }
+
+    .sizes-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .size-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--slate);
+    }
+
+    .app-icon-box {
+      width: 56px;
+      height: 56px;
+      border-radius: 6px;
+      background: var(--obsidian);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .typo-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .typo-row {
+      border-bottom: 1px solid #DFDCD2;
+      padding-bottom: 6px;
+    }
+    .typo-row:last-child { border-bottom: none; padding-bottom: 0; }
+  </style>
+</head>
+<body>
+
+  <!-- TOPO -->
+  <div class="top">
+    <div class="logo-lockup">
+      <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+        <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
+        <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
+        <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
+        <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+      </svg>
+      <div>
+        <div class="wordmark">Olura</div>
+        <div class="subtitle">Ruído fora. Três prioridades no foco. · Rebranding v2 Neo-Swiss</div>
+      </div>
+    </div>
+    <div class="top-badges">
+      <div class="tag-signal">85 / 12 / 3 · IMPACTO</div>
+      <div class="tag-tech">WCAG 2.2 AA · DUAL-API GROQ + GEMINI</div>
+    </div>
+  </div>
+
+  <!-- 01 · PALETA DE IMPACTO & CONTRASTE -->
+  <div>
+    <div class="section-label"><span>01 ·</span> Paleta de Impacto (85 / 12 / 3) &amp; Contraste WCAG 2.2 AA</div>
+    <div class="grid-tokens">
+      <div class="swatch">
+        <div class="swatch-box" style="background:#F7F6F3; color:#0A0A0D;">
+          <span>85% BASE</span><span>18,3:1 AAA</span>
+        </div>
+        <div class="swatch-meta">
+          <div class="hex">#F7F6F3</div>
+          <div class="tok">Papel Suíço · Fundo &amp; respiro</div>
+        </div>
+      </div>
+
+      <div class="swatch">
+        <div class="swatch-box" style="background:#0A0A0D; color:#F7F6F3;">
+          <span>12% BLOCO</span><span>18,3:1 AAA</span>
+        </div>
+        <div class="swatch-meta">
+          <div class="hex">#0A0A0D</div>
+          <div class="tok">Obsidiana · Top 3 &amp; tinta</div>
+        </div>
+      </div>
+
+      <div class="swatch">
+        <div class="swatch-box" style="background:#FF4D00; color:#0A0A0D;">
+          <span>2,5% CTA</span><span>5,95:1 AA</span>
+        </div>
+        <div class="swatch-meta">
+          <div class="hex">#FF4D00</div>
+          <div class="tok">Laranja-Sinal · Texto #0A0A0D</div>
+        </div>
+      </div>
+
+      <div class="swatch">
+        <div class="swatch-box" style="background:#0038D9; color:#FFFFFF;">
+          <span>0,5% IA</span><span>8,18:1 AAA</span>
+        </div>
+        <div class="swatch-meta">
+          <div class="hex">#0038D9</div>
+          <div class="tok">Cobalto · Auditoria &amp; Dual-API</div>
+        </div>
+      </div>
+
+      <div class="swatch">
+        <div class="swatch-box" style="background:#B83200; color:#FFFFFF;">
+          <span>ÊNFASE</span><span>5,56:1 AA</span>
+        </div>
+        <div class="swatch-meta">
+          <div class="hex">#B83200</div>
+          <div class="tok">Sinal Queimado · Texto claro</div>
+        </div>
+      </div>
+
+      <div class="swatch">
+        <div class="swatch-split">
+          <div class="swatch-half" style="background:#006B3F;">6,62:1</div>
+          <div class="swatch-half" style="background:#C41E00;">5,95:1</div>
+        </div>
+        <div class="swatch-meta">
+          <div class="hex">#006B3F / #C41E00</div>
+          <div class="tok">Concluído &amp; Erro / RN03</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 02 · OS 4 ESTADOS VISUAIS DA IA -->
+  <div>
+    <div class="section-label"><span>02 ·</span> Os 4 Estados Visuais da IA (Cor + Forma Geométrica + Rótulo)</div>
+    <div class="grid-states">
+      <div class="state-card">
+        <div>
+          <div class="state-top">
+            <div class="state-id">
+              <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
+                <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
+                <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
+                <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
+                <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+              </svg>
+              <div class="state-name">1. Ocioso</div>
+            </div>
+            <span class="pill" style="background:#F7F6F3; color:#0038D9; border:1px solid #0038D9;">■ AGENTE DE IA</span>
+          </div>
+        </div>
+        <div class="pill" style="background:#0A0A0D; color:#F7F6F3;">PRONTO · TOP 3</div>
+        <div class="microcopy">Monólito estático, glifo quadrado sólido e selo de transparência visível no topo.</div>
+      </div>
+
+      <div class="state-card">
+        <div>
+          <div class="state-top">
+            <div class="state-id">
+              <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
+                <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
+                <rect x="12" y="27" width="11" height="10" fill="#FF4D00"/>
+                <rect x="41" y="27" width="11" height="10" fill="#FF4D00"/>
+                <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+              </svg>
+              <div class="state-name">2. Pensando</div>
+            </div>
+            <span class="pill" style="background:#FF4D00; color:#0A0A0D;">[•••]</span>
+          </div>
+          <div class="progress-track" style="margin-top:10px;"><div class="progress-fill"></div></div>
+        </div>
+        <div class="pill" style="background:#F7F6F3; color:#0A0A0D; border:1.5px solid #0A0A0D;">ANALISANDO PRIORIDADES</div>
+        <div class="microcopy">Estratos acendem em cascata (180ms) + barra rígida 3px; suporte a reduced-motion.</div>
+      </div>
+
+      <div class="state-card cobalt-border">
+        <div>
+          <div class="state-top">
+            <div class="state-id">
+              <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
+                <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#0038D9"/>
+                <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
+                <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
+                <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+              </svg>
+              <div class="state-name">3. Tool Call</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+            <span class="pill" style="background:#0038D9; color:#FFFFFF;">● GROQ · EXTRAINDO</span>
+            <span class="pill" style="background:#0038D9; color:#FFFFFF;">● GEMINI · ORGANIZANDO</span>
+          </div>
+        </div>
+        <div class="microcopy">Faixa de telemetria em Cobalto Auditoria com motor ativo rastreável em tempo real.</div>
+      </div>
+
+      <div class="state-card">
+        <div>
+          <div class="state-top">
+            <div class="state-id">
+              <div class="state-name">4. Concluído / RN03</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+            <span class="pill" style="background:#006B3F; color:#FFFFFF;">✓ BRIEFING ATUALIZADO</span>
+            <span class="pill" style="background:#C41E00; color:#FFFFFF;">▲ AÇÃO · RN03</span>
+          </div>
+        </div>
+        <div class="microcopy">Confirmação explícita em ações de agenda e contingência segura (Plano B / pessoa).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 03 & 04 · ESCALA DO MONÓLITO + TIPOGRAFIA TRIPARTITE -->
+  <div class="bottom">
+    <div class="info-card">
+      <div class="section-label"><span>03 ·</span> Escala de Legibilidade — Monólito Tripartido Olura</div>
+      <div class="sizes-row">
+        <div class="size-item">
+          <svg width="16" height="16" viewBox="0 0 64 64" fill="none">
+            <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
+            <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
+            <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
+            <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+          </svg>
+          <span>16px</span>
+        </div>
+
+        <div class="size-item">
+          <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+            <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
+            <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
+            <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
+            <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+          </svg>
+          <span>24px</span>
+        </div>
+
+        <div class="size-item">
+          <svg width="32" height="32" viewBox="0 0 64 64" fill="none">
+            <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
+            <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
+            <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
+            <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+          </svg>
+          <span>32px</span>
+        </div>
+
+        <div class="size-item">
+          <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+            <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
+            <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
+            <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
+            <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+          </svg>
+          <span>56px</span>
+        </div>
+
+        <div class="size-item">
+          <div class="app-icon-box">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
+              <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
+              <rect x="12" y="27" width="11" height="10" fill="#F7F6F3"/>
+              <rect x="41" y="27" width="11" height="10" fill="#F7F6F3"/>
+              <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#F7F6F3"/>
+            </svg>
+          </div>
+          <span>App Dark</span>
+        </div>
+
+        <div class="size-item">
+          <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+            <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#0A0A0D"/>
+            <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
+            <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
+            <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+          </svg>
+          <span>Mono 1 Cor</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <div class="section-label"><span>04 ·</span> Sistema Tipográfico Tripartite Neo-Suíço</div>
+      <div class="typo-stack">
+        <div class="typo-row">
+          <div style="font-family:'Space Grotesk',sans-serif; font-size:24px; font-weight:700; letter-spacing:-0.04em; line-height:1.1; color:#0A0A0D;">
+            Space Grotesk Bold · 01 02 03
+          </div>
+          <div style="font-size:12px; color:#4A4A52; margin-top:2px;">Logotipo, títulos monumentais e numeração Top 3 (-0.04em)</div>
+        </div>
+        <div class="typo-row">
+          <div style="font-family:'IBM Plex Sans',sans-serif; font-size:15px; font-weight:500; color:#0A0A0D;">
+            IBM Plex Sans · Clareza cognitiva sem fadiga visual no chat.
+          </div>
+          <div style="font-size:12px; color:#4A4A52; margin-top:2px;">Interface, tarefas e linguagem natural (400 / 500 / 600)</div>
+        </div>
+        <div class="typo-row">
+          <div style="font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700; color:#0038D9; letter-spacing:0.04em;">
+            JETBRAINS MONO · [MODO AUDITORIA] GROQ 142MS → GEMINI 510MS
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
