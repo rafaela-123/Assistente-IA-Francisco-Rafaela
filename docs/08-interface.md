@@ -8,7 +8,7 @@ A interface da **Olura v2** adota o conceito **Instrumento Editorial de Precisã
 
 ### Avatar, cores e tipografia (Design Tokens)
 
-- **Nome e transparência:** Cabeçalho fixo com o símbolo geométrico da Olura (`docs/prototipo/assets/olura_icon.svg`), título **Olura**, selo **`AGENTE DE IA`**, status em tempo real (`■ PRONTO · TOP 3 DIÁRIO`) e botões fixos de saída rápida (**`Início`** e **`Falar com pessoa`**).
+- **Nome e transparência:** Cabeçalho fixo com o símbolo geométrico da Olura (`docs/prototipo/assets/olura_icon.svg` no tema claro e `docs/prototipo/assets/olura_icon_dark.svg` no modo escuro), título **Olura**, selo **`AGENTE DE IA`**, status em tempo real (`■ PRONTO · TOP 3 DIÁRIO`) e botões fixos de saída rápida (**`Início`** e **`Falar com pessoa`**).
 - **Paleta principal (Light Mode editorial):**
   - Fundo principal (`--bg-paper`): `#F7F6F3`
   - Superfície / Cards (`--bg-surface`): `#FFFFFF`
@@ -17,6 +17,12 @@ A interface da **Olura v2** adota o conceito **Instrumento Editorial de Precisã
   - Telemetria e destaque IA (`--cobalt` / `--cobalt-light`): `#0038D9` / `#6EA8FF`
   - Texto secundário (`--slate`): `#4A4A52`
   - Semânticas: Sucesso `#006B3F` · Erro `#C41E00`
+- **Modo Escuro (Dark Mode — WCAG 2.2 AA):**
+  - Fundo da página: `#0A0A0D` · Container principal: `#121217`
+  - Superfícies, cards e balão da Olura: `#18181F` (bordas `#3A3A44` / `#2A2A32`)
+  - Bloco Top 3: `#15151A` (borda `#2E3440`) · Balão do usuário: `#1E2433`
+  - Texto principal: `#F7F6F3` · Texto secundário: `#B8B8C2`
+  - Destaque IA / Auditoria: `#6EA8FF` · Índices laranja acessíveis: `#FF7A45`
 - **Tipografia:**
   - Títulos (`--font-display`): `Space Grotesk` (`600` / `700`)
   - Corpo e mensagens do chat (`--font-sans`): `IBM Plex Sans` (`15px`, altura de linha `1.5`)
@@ -36,7 +42,7 @@ Situação mapeada: **Organização da manhã com captura de demandas + geraçã
 
 ## Telas e link do protótipo
 
-- **Protótipo navegável HTML (desktop e mobile):** [prototipo_olura.html](prototipo/prototipo_olura.html) *(permite alternar entre as 3 telas e ligar/desligar o botão `Auditoria: ON`)*
+- **Protótipo navegável HTML (desktop e mobile):** [prototipo_olura.html](prototipo/prototipo_olura.html) *(permite alternar entre as 3 telas, ligar/desligar `Auditoria: ON/OFF` e alternar `Tema: Claro / Escuro` ou abrir direto com `?dark=1`)*
 - **Brand Sheet:** [brand_sheet_olura.html](prototipo/brand_sheet_olura.html)
 
 ### As 3 telas principais

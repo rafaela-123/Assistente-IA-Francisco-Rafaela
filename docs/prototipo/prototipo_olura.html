@@ -564,6 +564,89 @@
     body.hide-audit .audit-dark,
     body.hide-audit .audit-light { display: none; }
 
+    /* ================= MODO ESCURO (WCAG 2.2 AA) ================= */
+    body.dark-mode {
+      background: #0A0A0D;
+      color: #F7F6F3;
+    }
+    body.dark-mode .proto-bar {
+      background: #15151A;
+      border-bottom: 1px solid #2A2A32;
+    }
+    body.dark-mode .app-shell,
+    body.dark-mode .app-header,
+    body.dark-mode .composer-wrap {
+      background: #121217;
+      border-color: #2A2A32;
+    }
+    body.dark-mode .brand-title,
+    body.dark-mode .welcome-title,
+    body.dark-mode .alert-title,
+    body.dark-mode .composer-input {
+      color: #F7F6F3;
+    }
+    body.dark-mode .composer-input::placeholder {
+      color: #9A9AA6;
+    }
+    body.dark-mode .brand-status,
+    body.dark-mode .welcome-sub,
+    body.dark-mode .alert-desc,
+    body.dark-mode .composer-hint {
+      color: #B8B8C2;
+    }
+    body.dark-mode .badge-ai {
+      background: #1C1C24;
+      border-color: #3A3A44;
+      color: #6EA8FF;
+    }
+    body.dark-mode .kicker-mono,
+    body.dark-mode .audit-light {
+      color: #6EA8FF;
+    }
+    body.dark-mode .audit-light {
+      background: #15151A;
+      border-color: #6EA8FF;
+    }
+    body.dark-mode .btn-secondary,
+    body.dark-mode .cmd-card,
+    body.dark-mode .chip,
+    body.dark-mode .bubble-ai-clean,
+    body.dark-mode .alert-card,
+    body.dark-mode .composer {
+      background: #18181F;
+      color: #F7F6F3;
+      border-color: #3A3A44;
+    }
+    body.dark-mode .btn-secondary:hover,
+    body.dark-mode .cmd-card:hover,
+    body.dark-mode .chip:hover {
+      background: #22222C;
+    }
+    body.dark-mode .cmd-idx {
+      color: #FF7A45;
+    }
+    body.dark-mode .monolith-card {
+      background: #15151A;
+      border: 1px solid #2E3440;
+    }
+    body.dark-mode .bubble-user {
+      background: #1E2433;
+      color: #F7F6F3;
+      border: 1px solid #33405E;
+    }
+    body.dark-mode .btn-dark {
+      background: #F7F6F3;
+      color: #0A0A0D;
+      border-color: #F7F6F3;
+    }
+    body.dark-mode .composer-hint span:last-child {
+      color: #6EA8FF !important;
+    }
+    body.dark-mode .olura-logo-darkable rect,
+    body.dark-mode .olura-logo-darkable .olura-dark-part {
+      fill: #F7F6F3;
+    }
+
     .chips-inline {
       display: flex;
       flex-wrap: wrap;
@@ -699,6 +782,7 @@
       <button class="proto-btn" onclick="showScreen('tela2', this)">02 Briefing Top 3</button>
       <button class="proto-btn" onclick="showScreen('tela3', this)">03 Confirmação RN03</button>
       <button class="proto-btn" id="auditToggle" onclick="toggleAudit()">Auditoria: ON</button>
+      <button class="proto-btn" id="themeToggle" onclick="toggleTheme()">Tema: Claro</button>
     </div>
   </div>
 
@@ -706,11 +790,11 @@
     <!-- Cabeçalho fixo com transparência obrigatória -->
     <header class="app-header">
       <div class="brand-group">
-        <svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <svg class="olura-logo-darkable" width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
           <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
           <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
           <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
-          <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+          <path class="olura-dark-part" d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
         </svg>
         <div class="brand-info">
           <div class="brand-top-line">
@@ -770,11 +854,11 @@
       </div>
 
       <div class="msg-row ai">
-        <svg class="ai-glyph" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <svg class="ai-glyph olura-logo-darkable" viewBox="0 0 64 64" fill="none" aria-hidden="true">
           <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
           <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
           <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
-          <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+          <path class="olura-dark-part" d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
         </svg>
 
         <div class="msg-stack">
@@ -854,11 +938,11 @@
       </div>
 
       <div class="msg-row ai">
-        <svg class="ai-glyph" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <svg class="ai-glyph olura-logo-darkable" viewBox="0 0 64 64" fill="none" aria-hidden="true">
           <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#0038D9"/>
           <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
           <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
-          <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+          <path class="olura-dark-part" d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
         </svg>
 
         <div class="msg-stack">
@@ -914,7 +998,7 @@
       if (target) target.classList.add('active');
       if (btn) {
         document.querySelectorAll('.proto-btn').forEach(b => {
-          if (b.id !== 'auditToggle') b.classList.remove('active');
+          if (b.id !== 'auditToggle' && b.id !== 'themeToggle') b.classList.remove('active');
         });
         btn.classList.add('active');
       }
@@ -924,9 +1008,17 @@
       const btn = document.getElementById('auditToggle');
       btn.textContent = document.body.classList.contains('hide-audit') ? 'Auditoria: OFF' : 'Auditoria: ON';
     }
+    function toggleTheme() {
+      document.body.classList.toggle('dark-mode');
+      const btn = document.getElementById('themeToggle');
+      const isDark = document.body.classList.contains('dark-mode');
+      btn.textContent = isDark ? 'Tema: Escuro' : 'Tema: Claro';
+      btn.classList.toggle('active', isDark);
+    }
     const params = new URLSearchParams(window.location.search);
     if (params.get('clean') === '1') document.body.classList.add('clean-mode');
     if (params.get('mobile') === '1') document.body.classList.add('mobile-preview');
+    if (params.get('dark') === '1') toggleTheme();
     if (params.get('view')) showScreen(params.get('view'));
   </script>
 </body>
