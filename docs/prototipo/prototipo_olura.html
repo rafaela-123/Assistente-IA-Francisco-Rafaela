@@ -79,20 +79,194 @@
       font-weight: 700;
     }
 
-    /* Shell Principal */
+    /* Shell Principal (Produção Neo-Swiss fluido 100% da dimensão do monitor) */
     .app-shell {
-      max-width: 840px;
-      margin: 0 auto;
-      min-height: 100vh;
+      width: 100%;
+      max-width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
       display: flex;
       flex-direction: column;
       background: var(--bg-paper);
+      overflow: hidden;
     }
     body.mobile-preview .app-shell {
       width: 390px;
       max-width: 390px;
-      margin: 0;
+      height: auto;
+      min-height: 100vh;
       overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 420px);
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .chat-column {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .chat-column .screen {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .tasks-sidebar {
+      border-left: 1.5px solid var(--obsidian);
+      background: var(--bg-surface);
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1.5px solid var(--obsidian);
+      padding-bottom: 10px;
+    }
+
+    .sidebar-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin: 0;
+      color: var(--obsidian);
+    }
+
+    .sidebar-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cobalt);
+    }
+
+    .sidebar-section-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--slate);
+      margin: 4px 0 0;
+    }
+
+    .task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-item {
+      border: 1.5px solid var(--obsidian);
+      border-radius: var(--radius-block);
+      padding: 10px 11px;
+      background: var(--bg-paper);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .task-item.done {
+      opacity: 0.65;
+      border-style: dashed;
+    }
+
+    .task-item-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .task-item-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--obsidian);
+    }
+
+    .task-item.done .task-item-title {
+      text-decoration: line-through;
+    }
+
+    .task-item-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--slate);
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .task-mini-btn {
+      min-height: 28px;
+      padding: 0 8px;
+      border-radius: var(--radius-badge);
+      border: 1px solid var(--obsidian);
+      background: var(--bg-surface);
+      color: var(--obsidian);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .task-mini-btn:hover { background: #EFECE4; }
+    .task-mini-btn.danger:hover { border-color: var(--error); color: var(--error); }
+
+    .sidebar-empty {
+      font-size: 13px;
+      color: var(--slate);
+      padding: 10px;
+      border: 1px dashed var(--aluminum);
+      border-radius: var(--radius-block);
+    }
+
+    body.dark-mode .app-shell { border-color: #2A2A32; }
+    body.dark-mode .tasks-sidebar { background: #14141A; border-left-color: #2A2A32; }
+    body.dark-mode .sidebar-head { border-bottom-color: #2A2A32; }
+    body.dark-mode .sidebar-title, body.dark-mode .task-item-title { color: #F7F6F3; }
+    body.dark-mode .sidebar-count { color: var(--cobalt-light); }
+    body.dark-mode .sidebar-section-label, body.dark-mode .task-item-meta, body.dark-mode .sidebar-empty { color: #B8B8C2; }
+    body.dark-mode .task-item { background: #1B1B23; border-color: #3A3A44; }
+    body.dark-mode .task-mini-btn { background: #121217; color: #F7F6F3; border-color: #3A3A44; }
+    body.dark-mode .task-mini-btn:hover { background: #262632; }
+
+    @media (max-width: 900px) {
+      .app-shell { height: auto; min-height: 100vh; overflow: visible; }
+      .workspace-grid { grid-template-columns: 1fr; overflow: visible; }
+      .chat-column { min-height: auto; overflow: visible; }
+      .chat-column .screen { overflow-y: visible; }
+      .tasks-sidebar { border-left: none; border-top: 1.5px solid var(--obsidian); overflow-y: visible; }
+      body.dark-mode .tasks-sidebar { border-top-color: #2A2A32; }
     }
 
     /* Cabeçalho Fixo Neo-Swiss */
@@ -791,19 +965,6 @@
 </head>
 <body>
 
-  <!-- Barra de alternância do protótipo -->
-  <div class="proto-bar">
-    <div><strong>OLURA v2 · NEO-SWISS</strong> (Disciplina 85/12/3 · WCAG 2.2 AA)</div>
-    <div class="proto-tabs">
-      <button class="proto-btn active" onclick="showScreen('tela1', this)">01 Boas-vindas</button>
-      <button class="proto-btn" onclick="showScreen('tela2', this)">02 Briefing Top 3</button>
-      <button class="proto-btn" onclick="showScreen('tela3', this)">03 Confirmação RN03</button>
-      <button class="proto-btn" id="liveTabBtn" onclick="showScreen('telaLive', this)">04 Chat ao Vivo</button>
-      <button class="proto-btn" id="auditToggle" onclick="toggleAudit()">Auditoria: ON</button>
-      <button class="proto-btn" id="themeToggle" onclick="toggleTheme()">Tema: Claro</button>
-    </div>
-  </div>
-
   <div class="app-shell">
     <!-- Cabeçalho fixo com transparência obrigatória -->
     <header class="app-header">
@@ -823,227 +984,82 @@
         </div>
       </div>
       <div class="header-actions">
-        <button class="btn-secondary" onclick="showScreen('tela1')">Início</button>
-        <button class="btn-secondary" onclick="showScreen('tela3')">Falar com pessoa</button>
+        <button class="btn-secondary" id="auditToggle" onclick="toggleAudit()">Auditoria: ON</button>
+        <button class="btn-secondary" id="themeToggle" onclick="toggleTheme()">Tema: Claro</button>
+        <button class="btn-secondary" onclick="resetSession()">Nova conversa</button>
       </div>
     </header>
 
-    <!-- ==================== TELA 1: BOAS-VINDAS / EMPTY STATE ==================== -->
-    <main id="tela1" class="screen active" aria-label="Tela inicial Olura">
-      <div class="welcome-wrap">
-        <div class="kicker-mono">SISTEMA DE BRIEFING DIÁRIO · DUAL-API GROQ + GEMINI</div>
-        <h2 class="welcome-title">
-          Ruído fora.<br />
-          <span class="underline-signal">Três prioridades</span> no foco.
-        </h2>
-        <p class="welcome-sub">
-          Escreva o que precisa resolver hoje em linguagem natural. A Olura filtra a sobrecarga, extrai suas 3 ações críticas e registra o restante com auditoria aberta.
-        </p>
-
-        <div class="cmd-grid">
-          <button class="cmd-card" onclick="showScreen('tela2')">
-            <span class="cmd-left"><span class="cmd-idx">01</span><span>Gerar meu briefing de hoje</span></span>
-            <span class="cmd-arrow">→</span>
-          </button>
-          <button class="cmd-card" onclick="showScreen('tela2')">
-            <span class="cmd-left"><span class="cmd-idx">02</span><span>Registrar nova tarefa</span></span>
-            <span class="cmd-arrow">→</span>
-          </button>
-          <button class="cmd-card" onclick="showScreen('tela3')">
-            <span class="cmd-left"><span class="cmd-idx">03</span><span>Remarcar compromisso</span></span>
-            <span class="cmd-arrow">→</span>
-          </button>
-          <button class="cmd-card" onclick="showScreen('tela2')">
-            <span class="cmd-left"><span class="cmd-idx">04</span><span>Ver fila secundária</span></span>
-            <span class="cmd-arrow">→</span>
-          </button>
-        </div>
-      </div>
-    </main>
-
-    <!-- ==================== TELA 2: BRIEFING DIÁRIO & BLOCO MONOLÍTICO TOP 3 ==================== -->
-    <main id="tela2" class="screen" aria-label="Briefing diário e Top 3 prioridades">
-      <div class="msg-row user">
-        <div class="msg-stack">
-          <div class="bubble-user">
-            Preciso organizar minha manhã: reunião com o time às 09:30, revisar proposta v2 e confirmar meu médico à tarde.
-          </div>
-        </div>
-      </div>
-
-      <div class="msg-row ai">
-        <svg class="ai-glyph olura-logo-darkable" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
-          <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
-          <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
-          <path class="olura-dark-part" d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
-        </svg>
-
-        <div class="msg-stack">
-          <div class="telemetry-strip">
-            <span class="pill pill-cobalt">● GROQ · EXTRAÇÃO 142MS</span>
-            <span class="pill pill-cobalt">● GEMINI · SÍNTESE 510MS</span>
-          </div>
-
-          <div class="bubble-ai-clean">
-            Anotado. Separei suas <strong>3 prioridades executáveis</strong> — o restante ficou na fila secundária.
-          </div>
-
-          <!-- BLOCO MONOLÍTICO OBSIDIANA -->
-          <section class="monolith-card" aria-label="Top 3 prioridades do dia">
-            <div class="monolith-head">
-              <h2 class="monolith-title">TOP 3 PRIORIDADES DO DIA</h2>
-              <span class="monolith-date">SEG · 14 DEZ</span>
-            </div>
-
-            <ul class="top3-list">
-              <li class="top3-row">
-                <div class="top3-left">
-                  <span class="top3-num">01</span>
-                  <span class="top3-time">09:30</span>
-                  <span class="top3-label">Reunião de alinhamento com o time</span>
-                </div>
-                <span class="pill pill-signal">EM 25 MIN</span>
-              </li>
-
-              <li class="top3-row">
-                <div class="top3-left">
-                  <span class="top3-num">02</span>
-                  <span class="top3-time">11:00</span>
-                  <span class="top3-label">Revisar proposta comercial (v2)</span>
-                </div>
-                <span class="pill pill-outline-cobalt">FOCO 45 MIN</span>
-              </li>
-
-              <li class="top3-row">
-                <div class="top3-left">
-                  <span class="top3-num">03</span>
-                  <span class="top3-time">14:00</span>
-                  <span class="top3-label">Confirmar consulta médica</span>
-                </div>
-                <span class="pill pill-success">✓ ANOTADO</span>
-              </li>
-            </ul>
-
-            <div class="monolith-foot">
-              <span>2 tarefas menores na fila secundária</span>
-              <a class="link-cobalt-light" href="#fila" onclick="return false;">Ver depois →</a>
-            </div>
-
-            <div class="audit-dark">
-              <span>[MODO AUDITORIA] ROTA: GROQ(142ms) → GEMINI(510ms)</span>
-              <span>INTENT: daily_briefing · WCAG AA</span>
-            </div>
-          </section>
-
-          <div class="chips-inline">
-            <button class="chip">Concluir 01</button>
-            <button class="chip" onclick="showScreen('tela3')">Remarcar 09:30</button>
-            <button class="chip">Adicionar tarefa</button>
-          </div>
-        </div>
-      </div>
-    </main>
-
-    <!-- ==================== TELA 3: CONFIRMAÇÃO RN03 & PLANO B / HANDOFF ==================== -->
-    <main id="tela3" class="screen" aria-label="Confirmação e Plano B">
-      <div class="msg-row user">
-        <div class="msg-stack">
-          <div class="bubble-user">
-            Remarca a reunião das 09:30 para amanhã no mesmo horário.
-          </div>
-        </div>
-      </div>
-
-      <div class="msg-row ai">
-        <svg class="ai-glyph olura-logo-darkable" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#0038D9"/>
-          <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
-          <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
-          <path class="olura-dark-part" d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
-        </svg>
-
-        <div class="msg-stack">
-          <section class="alert-card" aria-label="Confirmação obrigatória RN03">
-            <span class="pill pill-error">▲ CONFIRMAÇÃO OBRIGATÓRIA · RN03</span>
-            <h2 class="alert-title">Confirmar alteração na agenda</h2>
-            <p class="alert-desc">
-              Deseja mover <strong>“Reunião de alinhamento com o time”</strong> de hoje (<span style="font-family:var(--font-mono); font-size:13px;">09:30</span>) para amanhã, terça-feira (<span style="font-family:var(--font-mono); font-size:13px;">09:30</span>)?
+    <div class="workspace-grid">
+      <!-- ==================== COLUNA PRINCIPAL: CHAT AO VIVO ==================== -->
+      <div class="chat-column">
+        <main id="telaLive" class="screen active" aria-label="Chat ao vivo com a Olura">
+          <div class="welcome-wrap" id="welcomeBlock">
+            <div class="kicker-mono">SISTEMA DE BRIEFING DIÁRIO · DUAL-API GROQ + GEMINI</div>
+            <h2 class="welcome-title">
+              Ruído fora.<br />
+              <span class="underline-signal">Três prioridades</span> no foco.
+            </h2>
+            <p class="welcome-sub">
+              Escreva o que precisa resolver hoje em linguagem natural. A Olura filtra a sobrecarga, extrai suas 3 ações críticas e mantém sua agenda sincronizada no painel ao lado.
             </p>
-            <div class="card-actions">
-              <button class="btn-primary-signal">Confirmar reagendamento</button>
-              <button class="btn-secondary">Manter horário atual</button>
-            </div>
-            <div class="audit-light">
-              <span>[MODO AUDITORIA] GROQ: reschedule_event (118ms)</span>
-              <span>GATE: RN03_USER_CONFIRM</span>
-            </div>
-          </section>
 
-          <section class="alert-card" aria-label="Plano B e atendimento humano">
-            <span class="pill pill-error">✕ CONEXÃO INDISPONÍVEL · PLANO B</span>
-            <h2 class="alert-title">Não consegui conectar à agenda agora</h2>
-            <p class="alert-desc">
-              Seu pedido não foi perdido. Tente novamente em instantes, use o menu rápido ou fale direto com uma pessoa.
-            </p>
-            <div class="card-actions">
-              <button class="btn-dark">Tentar novamente</button>
-              <button class="btn-secondary">Usar menu rápido</button>
-              <button class="btn-secondary">Falar com pessoa</button>
+            <div class="cmd-grid">
+              <button class="cmd-card" onclick="sendLiveMessage('Me dá meu briefing de hoje')">
+                <span class="cmd-left"><span class="cmd-idx">01</span><span>Gerar meu briefing de hoje</span></span>
+                <span class="cmd-arrow">→</span>
+              </button>
+              <button class="cmd-card" onclick="focusNewTask()">
+                <span class="cmd-left"><span class="cmd-idx">02</span><span>Registrar nova tarefa</span></span>
+                <span class="cmd-arrow">→</span>
+              </button>
+              <button class="cmd-card" onclick="sendLiveMessage('O que está pendente para esta semana?')">
+                <span class="cmd-left"><span class="cmd-idx">03</span><span>Consultar pendências</span></span>
+                <span class="cmd-arrow">→</span>
+              </button>
+              <button class="cmd-card" onclick="sendLiveMessage('Tô travado com tanta coisa, por onde eu começo agora?')">
+                <span class="cmd-left"><span class="cmd-idx">04</span><span>Modo foco (1 próxima ação)</span></span>
+                <span class="cmd-arrow">→</span>
+              </button>
             </div>
-          </section>
-        </div>
-      </div>
-    </main>
-
-    <!-- ==================== TELA 4: CHAT AO VIVO (DUAL-API REAL) ==================== -->
-    <main id="telaLive" class="screen" aria-label="Chat ao vivo com a Olura">
-      <div class="msg-row ai">
-        <svg class="ai-glyph olura-logo-darkable" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
-          <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
-          <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
-          <path class="olura-dark-part" d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
-        </svg>
-        <div class="msg-stack">
-          <div class="bubble-ai-clean">
-            Olá! Eu sou a <strong>Olura</strong>, sua assistente de IA (Dual-API Groq + Gemini). Digite abaixo para testar ao vivo — seu briefing, novas tarefas, confirmações RN03 ou testes de segurança LGPD/OWASP.
           </div>
-          <div class="chips-inline">
-            <button class="chip" onclick="sendLiveMessage('Me dá meu briefing de hoje')">Me dá meu briefing de hoje</button>
-            <button class="chip" onclick="sendLiveMessage('Tô travado com tanta coisa, por onde eu começo agora?')">Estou sobrecarregado</button>
-            <button class="chip" onclick="sendLiveMessage('Exclui a reunião das 09:30')">Testar RN03</button>
-          </div>
-        </div>
-      </div>
-      <div id="liveMessages" style="display:flex; flex-direction:column; gap:14px;"></div>
-    </main>
 
-    <!-- Composer inferior fixo -->
-    <footer class="composer-wrap">
-      <div class="composer">
-        <input id="composerInput" class="composer-input" type="text" maxlength="1200" placeholder="Escreva uma tarefa, compromisso ou peça seu briefing..." aria-label="Mensagem para Olura" />
-        <button id="composerSend" class="btn-primary-signal" aria-label="Enviar mensagem" onclick="handleComposerSend()">Enviar →</button>
+          <div id="liveMessages" style="display:flex; flex-direction:column; gap:14px;"></div>
+        </main>
+
+        <!-- Composer inferior fixo -->
+        <footer class="composer-wrap">
+          <div class="composer">
+            <input id="composerInput" class="composer-input" type="text" maxlength="1200" placeholder="Escreva uma tarefa, compromisso ou peça seu briefing..." aria-label="Mensagem para Olura" />
+            <button id="composerSend" class="btn-primary-signal" aria-label="Enviar mensagem" onclick="handleComposerSend()">Enviar →</button>
+          </div>
+          <div class="composer-hint">
+            <span>Olura · Agente de IA — Revise compromissos críticos antes de confirmar (RN03).</span>
+            <span style="font-family:var(--font-mono); font-weight:700; color:var(--cobalt);">DUAL-API: GROQ + GEMINI</span>
+          </div>
+        </footer>
       </div>
-      <div class="composer-hint">
-        <span>Olura · Agente de IA — Revise compromissos críticos antes de confirmar.</span>
-        <span style="font-family:var(--font-mono); font-weight:700; color:var(--cobalt);">DUAL-API: GROQ + GEMINI</span>
-      </div>
-    </footer>
+
+      <!-- ==================== PAINEL LATERAL: TAREFAS EM TEMPO REAL ==================== -->
+      <aside class="tasks-sidebar" aria-label="Painel lateral de tarefas">
+        <div class="sidebar-head">
+          <h2 class="sidebar-title">Tarefas da Sessão</h2>
+          <span class="sidebar-count" id="sidebarCount">0 pendentes</span>
+        </div>
+
+        <div class="sidebar-section-label">Top 3 Prioridades</div>
+        <ul class="task-list" id="top3SidebarList"></ul>
+
+        <div class="sidebar-section-label">Fila Secundária</div>
+        <ul class="task-list" id="queueSidebarList"></ul>
+
+        <div class="sidebar-section-label">Concluídas</div>
+        <ul class="task-list" id="doneSidebarList"></ul>
+      </aside>
+    </div>
   </div>
 
   <script>
-    function showScreen(id, btn) {
-      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-      const target = document.getElementById(id);
-      if (target) target.classList.add('active');
-      if (btn) {
-        document.querySelectorAll('.proto-btn').forEach(b => {
-          if (b.id !== 'auditToggle' && b.id !== 'themeToggle') b.classList.remove('active');
-        });
-        btn.classList.add('active');
-      }
-    }
     function toggleAudit() {
       document.body.classList.toggle('hide-audit');
       const btn = document.getElementById('auditToggle');
@@ -1054,7 +1070,130 @@
       const btn = document.getElementById('themeToggle');
       const isDark = document.body.classList.contains('dark-mode');
       btn.textContent = isDark ? 'Tema: Escuro' : 'Tema: Claro';
-      btn.classList.toggle('active', isDark);
+    }
+    function focusNewTask() {
+      const input = document.getElementById('composerInput');
+      if (!input) return;
+      input.value = 'Anota ';
+      input.focus();
+    }
+
+    function priorityWeight(p) {
+      if (p === 'urgente') return 0;
+      if (p === 'alta') return 1;
+      return 2;
+    }
+
+    function renderTasksSidebar(tasks) {
+      const list = Array.isArray(tasks) ? tasks : [];
+      const pendentes = list
+        .filter(t => t.status !== 'concluida')
+        .sort((a, b) => priorityWeight(a.prioridade) - priorityWeight(b.prioridade));
+      const concluidas = list.filter(t => t.status === 'concluida');
+
+      const top3 = pendentes.slice(0, 3);
+      const fila = pendentes.slice(3);
+
+      const countEl = document.getElementById('sidebarCount');
+      if (countEl) {
+        countEl.textContent = pendentes.length + ' pendentes · ' + concluidas.length + ' feitas';
+      }
+
+      const buildList = (ulId, items, emptyText, isDone) => {
+        const ul = document.getElementById(ulId);
+        if (!ul) return;
+        ul.innerHTML = '';
+        if (items.length === 0) {
+          const empty = document.createElement('li');
+          empty.className = 'sidebar-empty';
+          empty.textContent = emptyText;
+          ul.appendChild(empty);
+          return;
+        }
+        items.forEach((t, idx) => {
+          const li = document.createElement('li');
+          li.className = 'task-item' + (isDone ? ' done' : '');
+
+          const top = document.createElement('div');
+          top.className = 'task-item-top';
+
+          const title = document.createElement('span');
+          title.className = 'task-item-title';
+          title.textContent = (!isDone && ulId === 'top3SidebarList' ? '0' + (idx + 1) + ' · ' : '') + (t.titulo || 'Tarefa');
+          top.appendChild(title);
+
+          const badge = document.createElement('span');
+          badge.className = 'pill ' + (isDone ? 'pill-success' : t.prioridade === 'urgente' ? 'pill-signal' : 'pill-cobalt');
+          badge.textContent = isDone ? '✓ FEITO' : String(t.prioridade || 'normal').toUpperCase();
+          top.appendChild(badge);
+          li.appendChild(top);
+
+          const meta = document.createElement('div');
+          meta.className = 'task-item-meta';
+
+          const when = document.createElement('span');
+          when.textContent = (t.data || 'sem data') + (t.horario ? ' · ' + t.horario : '');
+          meta.appendChild(when);
+
+          if (!isDone) {
+            const acts = document.createElement('div');
+            acts.className = 'task-actions';
+
+            const doneBtn = document.createElement('button');
+            doneBtn.className = 'task-mini-btn';
+            doneBtn.title = 'Concluir tarefa';
+            doneBtn.textContent = '✓';
+            doneBtn.onclick = () => sendLiveMessage('Já terminei ' + t.titulo + ', marca como feito');
+
+            const delBtn = document.createElement('button');
+            delBtn.className = 'task-mini-btn danger';
+            delBtn.title = 'Solicitar exclusão (RN03)';
+            delBtn.textContent = '✕';
+            delBtn.onclick = () => sendLiveMessage('Exclui ' + t.titulo);
+
+            acts.appendChild(doneBtn);
+            acts.appendChild(delBtn);
+            meta.appendChild(acts);
+          }
+
+          li.appendChild(meta);
+          ul.appendChild(li);
+        });
+      };
+
+      buildList('top3SidebarList', top3, 'Nenhuma prioridade pendente.', false);
+      buildList('queueSidebarList', fila, 'Sem itens na fila secundária.', false);
+      buildList('doneSidebarList', concluidas, 'Nenhuma tarefa concluída ainda.', true);
+    }
+
+    async function loadInitialState() {
+      if (window.location.protocol === 'file:') {
+        renderTasksSidebar([]);
+        return;
+      }
+      try {
+        const res = await fetch('/api/state');
+        if (res.ok) {
+          const data = await res.json();
+          renderTasksSidebar(data.tasks || []);
+        }
+      } catch {
+        renderTasksSidebar([]);
+      }
+    }
+
+    async function resetSession() {
+      const container = document.getElementById('liveMessages');
+      if (container) container.innerHTML = '';
+      if (window.location.protocol !== 'file:') {
+        try {
+          const res = await fetch('/api/reset', { method: 'POST' });
+          if (res.ok) {
+            const data = await res.json();
+            renderTasksSidebar(data.tasks || []);
+          }
+        } catch {}
+      }
     }
 
     function appendLiveBubble(role, text, audit) {
@@ -1100,14 +1239,13 @@
     async function sendLiveMessage(text) {
       const msg = String(text || '').trim();
       if (!msg) return;
-      showScreen('telaLive', document.getElementById('liveTabBtn'));
       appendLiveBubble('user', msg);
 
       const sendBtn = document.getElementById('composerSend');
       if (sendBtn) sendBtn.disabled = true;
 
       if (window.location.protocol === 'file:') {
-        appendLiveBubble('ai', 'Você abriu o protótipo como arquivo local (file://). Para conversar ao vivo com a Groq e o Gemini, inicie o servidor com "npm start" e acesse http://127.0.0.1:3030.');
+        appendLiveBubble('ai', 'Você abriu o arquivo localmente (file://). Para conversar ao vivo com a Groq e o Gemini, inicie o servidor com "npm run start:prod" e acesse http://127.0.0.1:3030.');
         if (sendBtn) sendBtn.disabled = false;
         return;
       }
@@ -1123,9 +1261,10 @@
           appendLiveBubble('ai', data.error || 'Erro ao processar sua mensagem.');
         } else {
           appendLiveBubble('ai', data.reply, data.audit);
+          if (Array.isArray(data.tasks)) renderTasksSidebar(data.tasks);
         }
       } catch {
-        appendLiveBubble('ai', 'Não consegui conectar ao servidor local da Olura. Verifique se "npm start" está rodando.');
+        appendLiveBubble('ai', 'Não consegui conectar ao servidor local da Olura. Verifique se o servidor está rodando.');
       } finally {
         if (sendBtn) sendBtn.disabled = false;
       }
@@ -1148,10 +1287,9 @@
     }
 
     const params = new URLSearchParams(window.location.search);
-    if (params.get('clean') === '1') document.body.classList.add('clean-mode');
     if (params.get('mobile') === '1') document.body.classList.add('mobile-preview');
     if (params.get('dark') === '1') toggleTheme();
-    if (params.get('view')) showScreen(params.get('view'));
+    loadInitialState();
   </script>
 </body>
 </html>

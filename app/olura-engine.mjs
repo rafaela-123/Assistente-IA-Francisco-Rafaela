@@ -90,6 +90,14 @@ function detectHumanHandoff(text) {
   return /(falar\s+com\s+(uma\s+)?pessoa|atendimento\s+humano|chamar\s+suporte|falar\s+com\s+atendente)/i.test(text);
 }
 
+function detectGreeting(text) {
+  return /^(oi+|ol[aá]+|opa|e\s*a[ií]|bom\s+dia|boa\s+tarde|boa\s+noite|tudo\s+bem\??|olura|ei|hello|hi)[\s!.,?]*$/i.test(text);
+}
+
+function detectFarewell(text) {
+  return /^(tchau|at[eé]\s+(mais|logo|amanh[aã])|obrigad[oa]|valeu|muito\s+obrigad[oa]|tudo\s+certo|encerrar|flw)[\s!.,?]*$/i.test(text);
+}
+
 async function callGroqJSON({ apiKey, model, systemPrompt, userPrompt, timeoutMs = 8000 }) {
   const start = Date.now();
   const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -239,8 +247,9 @@ Regras:
 - "pendente", "esta semana", "o que falta" -> intent "consultar_agenda".
 - "terminei", "concluí", "marca como feito" -> intent "atualizar_tarefa" com acao "concluir".
 - "exclui", "apaga", "cancela", "remove" -> intent "atualizar_tarefa" com acao "excluir".
-- "remarca", "adia", "muda horário" -> intent "atualizar_tarefa" com acao "remarcar".
-- "travado", "sobrecarregado", "por onde começo" -> intent "pedir_proxima_acao".`;
+- "remarca", "adia", "muda horário" -> intent "atualizar_tarefa" com acao "remarcar". Quando acao for "remarcar", preencha "data" e "horario" com a nova data e/ou novo horário desejados pelo usuário.
+- "travado", "sobrecarregado", "por onde começo" -> intent "pedir_proxima_acao".
+- "revisar o que sobrou", "check-out", "fechar o dia", "passar pendências para amanhã", "replanejar" -> intent "replanejar_dia".`;
 
     try {
       return await callGroqJSON({
@@ -398,6 +407,7 @@ Instruções:
 
     // 4. Pedido explícito de humano
     if (detectHumanHandoff(text)) {
+      this.fallbackCount = 0;
       const reply =
         'Vou encaminhar você para atendimento humano para resolvermos isso com segurança. Já enviei um resumo da nossa conversa para você não precisar repetir nada — um responsável dará retorno em instantes por este canal.';
       const audit = this.recordAudit({
@@ -410,6 +420,144 @@ Instruções:
         justificativa_decisao: 'Usuário solicitou atendimento humano diretamente.',
       });
       return { reply, audit, tasks: this.tasks };
+    }
+
+    // 4.1 Confirmação pendente RN03 (sim / não)
+    if (this.pendingConfirmation) {
+      if (/^(sim|confirmo|pode\s+(apagar|excluir|remarcar|mover)|confirmar|ok)[\s!.,?]*$/i.test(text)) {
+        const pending = this.pendingConfirmation;
+        this.pendingConfirmation = null;
+        this.fallbackCount = 0;
+
+        if (pending.type === 'remarcar') {
+          const alvo = pending.taskId ? this.tasks.find((t) => t.id === pending.taskId) : null;
+          if (alvo) {
+            alvo.data = pending.newData || alvo.data;
+            if (pending.newHorario) {
+              alvo.horario = pending.newHorario;
+            }
+          }
+          const horarioTxt = pending.newHorario ? ` às ${pending.newHorario}` : '';
+          const reply = `Confirmado! Remarquei **${alvo ? alvo.titulo : pending.label}** para **${pending.newData}${horarioTxt}**. Quer ver seu briefing atualizado?`;
+          const audit = this.recordAudit({
+            intent: 'confirmar_rn03',
+            provedor: 'regra_fixa',
+            modelo: 'deterministic-guard',
+            latencia_ms: Date.now() - startTurn,
+            status: 'ok',
+            acao_executada: 'reagendamento_confirmado_rn03',
+            justificativa_decisao: 'Usuário confirmou explicitamente o reagendamento (RN03).',
+          });
+          return { reply, audit, tasks: this.tasks };
+        }
+
+        if (pending.type === 'replanejar_dia') {
+          const ids = Array.isArray(pending.ids) ? pending.ids : [];
+          let movidas = 0;
+          for (const t of this.tasks) {
+            if (ids.includes(t.id) && t.status !== 'concluida') {
+              t.data = 'amanhã';
+              movidas += 1;
+            }
+          }
+          const reply = `Check-out concluído! Movi **${movidas} pendência(s)** para **amanhã**. Bom descanso e até amanhã!`;
+          const audit = this.recordAudit({
+            intent: 'confirmar_rn03',
+            provedor: 'regra_fixa',
+            modelo: 'deterministic-guard',
+            latencia_ms: Date.now() - startTurn,
+            status: 'ok',
+            acao_executada: 'checkout_replanejamento_confirmado_rf06',
+            justificativa_decisao: 'Usuário confirmou o check-out de fim de dia movendo pendências para amanhã (RF06/RN03).',
+          });
+          return { reply, audit, tasks: this.tasks };
+        }
+
+        if (pending.taskId) {
+          this.tasks = this.tasks.filter((t) => t.id !== pending.taskId);
+        }
+        const reply = `Confirmado! Removi **${pending.label}** da sua agenda. Quer ver seu briefing atualizado?`;
+        const audit = this.recordAudit({
+          intent: 'confirmar_rn03',
+          provedor: 'regra_fixa',
+          modelo: 'deterministic-guard',
+          latencia_ms: Date.now() - startTurn,
+          status: 'ok',
+          acao_executada: 'exclusao_confirmada_rn03',
+          justificativa_decisao: 'Usuário confirmou explicitamente a exclusão crítica (RN03).',
+        });
+        return { reply, audit, tasks: this.tasks };
+      }
+      if (/^(n[aã]o|cancela|cancelar|manter|deixa)[\s!.,?]*$/i.test(text)) {
+        const { label } = this.pendingConfirmation;
+        this.pendingConfirmation = null;
+        this.fallbackCount = 0;
+        const reply = `Perfeito, nenhuma alteração foi feita! Mantive **${label}** como estava na sua agenda. Quer ver seu briefing?`;
+        const audit = this.recordAudit({
+          intent: 'cancelar_rn03',
+          provedor: 'regra_fixa',
+          modelo: 'deterministic-guard',
+          latencia_ms: Date.now() - startTurn,
+          status: 'ok',
+          acao_executada: 'alteracao_cancelada_rn03',
+          justificativa_decisao: 'Usuário cancelou a alteração crítica (RN03); agenda preservada.',
+        });
+        return { reply, audit, tasks: this.tasks };
+      }
+    }
+
+    // 4.2 Saudação e despedida (persona docs/03-persona.md)
+    if (detectGreeting(text)) {
+      this.fallbackCount = 0;
+      const reply =
+        'Olá! Eu sou a Olura, sua assistente de IA para organizar o dia sem sobrecarga. Quer ver seu briefing de hoje, anotar um novo compromisso ou consultar suas pendências?';
+      const audit = this.recordAudit({
+        intent: 'saudacao',
+        provedor: 'regra_fixa',
+        modelo: 'deterministic-guard',
+        latencia_ms: Date.now() - startTurn,
+        status: 'ok',
+        acao_executada: 'boas_vindas_persona',
+        justificativa_decisao: 'Saudação reconhecida; respondida com apresentação transparente da persona.',
+      });
+      return { reply, audit, tasks: this.tasks };
+    }
+
+    if (detectFarewell(text)) {
+      this.fallbackCount = 0;
+      const reply =
+        'Tudo organizado por aqui. Bom foco nas suas prioridades e conte comigo quando precisar revisar o dia!';
+      const audit = this.recordAudit({
+        intent: 'despedida',
+        provedor: 'regra_fixa',
+        modelo: 'deterministic-guard',
+        latencia_ms: Date.now() - startTurn,
+        status: 'ok',
+        acao_executada: 'despedida_persona',
+        justificativa_decisao: 'Despedida/agradecimento reconhecido; encerramento no tom da persona.',
+      });
+      return { reply, audit, tasks: this.tasks };
+    }
+
+    // 4.3 Seleção numérica do menu rápido (1-4)
+    if (/^[1-4]$/.test(text)) {
+      this.fallbackCount = 0;
+      if (text === '1') return this.handleMessage('Me dá meu briefing de hoje', options);
+      if (text === '2') {
+        const reply = 'Claro! Escreva a tarefa ou compromisso em uma frase curta (ex.: *"Anota reunião com cliente amanhã às 14h, urgente"*).';
+        const audit = this.recordAudit({
+          intent: 'adicionar_tarefa',
+          provedor: 'regra_fixa',
+          modelo: 'deterministic-guard',
+          latencia_ms: Date.now() - startTurn,
+          status: 'ok',
+          acao_executada: 'menu_opcao_2_anotar',
+          justificativa_decisao: 'Usuário escolheu opção 2 do menu rápido.',
+        });
+        return { reply, audit, tasks: this.tasks };
+      }
+      if (text === '3') return this.handleMessage('O que está pendente para esta semana?', options);
+      if (text === '4') return this.handleMessage('Quero falar com uma pessoa', options);
     }
 
     // 4.5 Fast-path determinístico (economiza cota 10 RPM e reduz latência)
@@ -454,6 +602,9 @@ Instruções:
     // 5. Classificação NLU + Extração via Groq
     const nlu = await this.classifyWithGroq(text);
     const { intent, entidades = {}, entropia = 'baixa', justificativa_decisao = '' } = nlu.parsed;
+    if (intent && intent !== 'ajuda_fallback') {
+      this.fallbackCount = 0;
+    }
 
     // 6. Roteamento por Intent
     if (intent === 'gerar_briefing') {
@@ -593,6 +744,30 @@ Instruções:
         return { reply, audit, tasks: this.tasks, pendingConfirmation: this.pendingConfirmation };
       }
 
+      if (acao === 'remarcar') {
+        const nomeAlvo = alvo ? `${alvo.titulo} (${alvo.data}${alvo.horario ? `, ${alvo.horario}` : ''})` : entidades.titulo || 'o compromisso informado';
+        const newData = entidades.data || 'amanhã';
+        const newHorario = entidades.horario || alvo?.horario || null;
+        this.pendingConfirmation = {
+          type: 'remarcar',
+          taskId: alvo?.id || null,
+          label: nomeAlvo,
+          newData,
+          newHorario,
+        };
+        const reply = `Você confirma remarcar **${nomeAlvo}** para **${newData}${newHorario ? ` às ${newHorario}` : ''}** (RN03), ou prefere manter o horário atual?`;
+        const audit = this.recordAudit({
+          intent: 'atualizar_tarefa',
+          provedor: 'groq + gate_rn03',
+          modelo: this.groqFastModel,
+          latencia_ms: Date.now() - startTurn,
+          status: 'awaiting_confirm',
+          acao_executada: 'gate_reagendamento_rn03',
+          justificativa_decisao: 'Reagendamento (RF05) interceptado pela regra RN03 aguardando confirmação humana.',
+        });
+        return { reply, audit, tasks: this.tasks, pendingConfirmation: this.pendingConfirmation };
+      }
+
       if (alvo) {
         alvo.status = 'concluida';
       }
@@ -643,6 +818,45 @@ Instruções:
         justificativa_decisao: justificativa_decisao || 'Sobrecarga detectada; recomendada 1 única ação prioritária (RF07).',
       });
       return { reply, audit, tasks: this.tasks };
+    }
+
+    if (intent === 'replanejar_dia') {
+      const pendentes = this.tasks.filter((t) => t.status !== 'concluida');
+      if (pendentes.length === 0) {
+        const reply = 'Você não tem pendências abertas para replanejar hoje (RNF06). Seu dia já está todo em ordem!';
+        const audit = this.recordAudit({
+          intent: 'replanejar_dia',
+          provedor: 'groq',
+          modelo: this.groqFastModel,
+          latencia_ms: Date.now() - startTurn,
+          status: 'ok',
+          acao_executada: 'checkout_sem_pendencias_rf06',
+          justificativa_decisao: 'Check-out solicitado sem pendências abertas (RNF06).',
+        });
+        return { reply, audit, tasks: this.tasks };
+      }
+
+      const alvosHoje = pendentes.filter((t) => !t.data || /hoje/i.test(t.data));
+      const alvos = alvosHoje.length > 0 ? alvosHoje : pendentes;
+      const linhas = alvos.map(
+        (t, i) => `${i + 1}. **${t.titulo}** (${t.data || 'hoje'}${t.horario ? `, ${t.horario}` : ''} · ${t.prioridade})`
+      );
+      this.pendingConfirmation = {
+        type: 'replanejar_dia',
+        ids: alvos.map((t) => t.id),
+        label: `${alvos.length} pendência(s)`,
+      };
+      const reply = `Check-out do dia (RF06): encontrei **${alvos.length} pendência(s)** aberta(s):\n${linhas.join('\n')}\n\nVocê confirma mover esses itens para **amanhã** (RN03), ou prefere manter como estão?`;
+      const audit = this.recordAudit({
+        intent: 'replanejar_dia',
+        provedor: 'groq + gate_rn03',
+        modelo: this.groqFastModel,
+        latencia_ms: Date.now() - startTurn,
+        status: 'awaiting_confirm',
+        acao_executada: 'gate_checkout_rf06',
+        justificativa_decisao: justificativa_decisao || 'Check-out de fim de dia (RF06) interceptado por RN03 aguardando confirmação humana.',
+      });
+      return { reply, audit, tasks: this.tasks, pendingConfirmation: this.pendingConfirmation };
     }
 
     // Fallback progressivo (3 níveis)

@@ -8,7 +8,7 @@ A interface da **Olura v2** adota o conceito **Instrumento Editorial de Precisã
 
 ### Avatar, cores e tipografia (Design Tokens)
 
-- **Nome e transparência:** Cabeçalho fixo com o símbolo geométrico da Olura (`docs/prototipo/assets/olura_icon.svg` no tema claro e `docs/prototipo/assets/olura_icon_dark.svg` no modo escuro), título **Olura**, selo **`AGENTE DE IA`**, status em tempo real (`■ PRONTO · TOP 3 DIÁRIO`) e botões fixos de saída rápida (**`Início`** e **`Falar com pessoa`**).
+- **Nome e transparência:** Cabeçalho fixo com o símbolo geométrico da Olura (`docs/prototipo/assets/olura_icon.svg` no tema claro e `docs/prototipo/assets/olura_icon_dark.svg` no modo escuro), título **Olura**, selo **`AGENTE DE IA`**, status em tempo real (`■ PRONTO · TOP 3 DIÁRIO`) e controles fixos **`Auditoria: ON/OFF`**, **`Tema: Claro / Escuro`** e **`Nova conversa`** *(o handoff humano permanece ativo via conversa natural, como "Quero falar com uma pessoa", e no 3º nível do fallback progressivo)*.
 - **Paleta principal (Light Mode editorial):**
   - Fundo principal (`--bg-paper`): `#F7F6F3`
   - Superfície / Cards (`--bg-surface`): `#FFFFFF`
@@ -42,10 +42,18 @@ Situação mapeada: **Organização da manhã com captura de demandas + geraçã
 
 ## Telas e link do protótipo
 
-- **Protótipo navegável HTML (desktop e mobile):** [prototipo_olura.html](prototipo/prototipo_olura.html) *(permite alternar entre as 3 telas, ligar/desligar `Auditoria: ON/OFF` e alternar `Tema: Claro / Escuro` ou abrir direto com `?dark=1`)*
+- **Interface web conectada ao vivo (desktop e mobile):** [prototipo_olura.html](prototipo/prototipo_olura.html) *(servida na raiz `/` pelo servidor de produção com `Auditoria: ON/OFF` e `Tema: Claro / Escuro`)*
 - **Brand Sheet:** [brand_sheet_olura.html](prototipo/brand_sheet_olura.html)
 
-### As 3 telas principais
+### Interface consolidada de produção (`prototipo_olura.html` em `/`)
+
+Na evolução do protótipo estático para o ambiente simulado de produção, a barra auxiliar de protótipo foi removida e a interface ganhou adaptação fluida ao tamanho do monitor (`100%` da largura e `100dvh` de altura útil, empilhando automaticamente em telas `≤ 900px`):
+
+- **Cabeçalho fixo:** mantém o símbolo da Olura, selo `AGENTE DE IA`, status `■ PRONTO · TOP 3 DIÁRIO` e os controles **`Auditoria: ON/OFF`**, **`Tema: Claro / Escuro`** e **`Nova conversa`** (sem botão fixo de "Falar com pessoa" no topo; o *handoff* humano segue disponível por mensagem natural ou na 3ª falha do fallback).
+- **Coluna principal — Chat ao Vivo Dual-API:** abertura com cartões rápidos (`01 Gerar meu briefing de hoje`, `02 Registrar nova tarefa`, `03 Consultar pendências`, `04 Modo foco`) e campo de envio (`composerInput`) conectado diretamente ao `POST /api/chat`, exibindo telemetria e blocos `[MODO AUDITORIA]` em tempo real.
+- **Painel lateral — Tarefas da Sessão:** coluna direita fixa em tempo real sincronizada com `/api/state` e `/api/chat`, organizada em **Top 3 Prioridades**, **Fila Secundária** e **Concluídas**, com botões rápidos **`✓`** (concluir) e **`✕`** (solicitar exclusão com confirmação `RN03`).
+
+### As 3 telas históricas do estudo visual (Aula 08)
 
 1. **Tela 1 — Boas-vindas (`tela1`):** Apresenta a Olura como agente de IA, explica a proposta de valor em 2 linhas e oferece 4 atalhos numerados (`01 Gerar meu briefing de hoje`, `02 Registrar nova tarefa`, `03 Remarcar compromisso`, `04 Ver fila secundária`) mais campo de texto livre.
    ![Tela 1 — Boas-vindas](prototipo/previews/tela_01_boas_vindas.png)
@@ -76,10 +84,10 @@ Situação mapeada: **Organização da manhã com captura de demandas + geraçã
 | **Leitor de tela** | Marcos semânticos (`<header>`, `<main>`), atributos `aria-label` nos cards e `aria-hidden="true"` nos ícones decorativos | **Aprovado** |
 | **Teclado e toque** | Botões e cartões de comando nativos (`<button>`) com área clicável ampla e espaçamento adequado para celular | **Aprovado** |
 | **Zoom e responsividade** | Layout fluido testado em desktop e viewport mobile (`tela_02_mobile_top3.png`) com `IBM Plex Sans 15px` | **Aprovado** |
-| **Tempo e saída** | Sem limites de tempo para o usuário responder; botões `Início` e `Falar com pessoa` sempre disponíveis no topo | **Aprovado** |
+| **Tempo e saída** | Sem limites de tempo para o usuário responder; botão `Nova conversa` sempre disponível no topo e *handoff* humano acessível pelo chat ou na 3ª falha do fallback | **Aprovado** |
 
-## Melhorias previstas
+## Melhorias implementadas na versão de produção
 
-1. Conectar o campo de entrada (`composer-input`) e os botões de ação do `prototipo_olura.html` diretamente ao backend/webhook do **Flowise** (atualmente a navegação entre as 3 telas e o botão `Auditoria: ON` são interativos, mas os botões de envio e ação ainda não disparam chamadas reais).
-2. Permitir expandir/recolher a **fila secundária** diretamente no card monolítico da Tela 2.
-3. Adicionar indicador de foco visível reforçado (`:focus-visible`) em todos os chips e botões secundários para navegação 100% por teclado.
+1. **Conexão ao vivo (`composerInput` → `/api/chat`):** o campo de entrada e os cartões rápidos da interface enviam requisições reais para o motor Dual-API (`Groq + Gemini`), com renderização segura e pílulas de auditoria em tempo real.
+2. **Painel lateral de tarefas da sessão:** coluna direita em tempo real exibindo **Top 3 Prioridades**, **Fila Secundária** e **Concluídas**, com ações rápidas `✓` e `✕` integradas à confirmação `RN03`.
+3. **Indicador `:focus-visible` de alto contraste (WCAG 2.2 AA):** reforço de foco visível por teclado em todos os botões, chips, cartões de comando e campo de mensagem, além de layout fluido adaptável a `100%` da dimensão do monitor.
