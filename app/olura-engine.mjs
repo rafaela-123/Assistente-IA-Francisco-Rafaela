@@ -724,9 +724,9 @@ Instruções:
     // 4.4 Captura explícita para o Segundo Cérebro (BrainGraphEngine)
     const brainMatch =
       text.match(
-        /^(?:ideia|nota|segundo\s+c[eé]rebro|(?:anota|anotar|guarda|guardar|salva|salvar|captura|capturar)\s+(?:uma\s+|essa\s+)?(?:ideia|nota))\s*[:\-]?\s*(.+)$/i
+        /^(?:ideia|nota|segundo\s+c[eé]rebro|(?:anota|anotar|guarda|guardar|salva|salvar|coloca|colocar|adiciona|adicionar|registra|registrar|captura|capturar)\s+(?:uma\s+|essa\s+)?(?:ideia|nota))\s*[:\-]?\s*(.+)$/i
       ) ||
-      text.match(/^(?:anota|anotar|guarda|guardar|salva|salvar)\s+no\s+segundo\s+c[eé]rebro\s*[:\-]?\s*(.+)$/i);
+      text.match(/^(?:anota|anotar|guarda|guardar|salva|salvar|coloca|colocar|adiciona|adicionar|registra|registrar|captura|capturar)\s+no\s+segundo\s+c[eé]rebro\s*[:\-]?\s*(.+)$/i);
     if (brainMatch && brainMatch[1]) {
       this.fallbackCount = 0;
       const node = this.addBrainIdea(brainMatch[1]);

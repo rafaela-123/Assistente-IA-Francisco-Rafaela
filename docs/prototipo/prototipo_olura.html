@@ -1174,7 +1174,7 @@
         </div>
       </div>
       <div class="header-actions">
-        <button class="btn-secondary" onclick="openBrainGraphModal()">Segundo Cérebro &amp; Grafo</button>
+        <button class="btn-secondary" id="brainHeaderBtn" onclick="openBrainGraphModal()">Segundo Cérebro &amp; Grafo</button>
         <button class="btn-secondary" onclick="openMetricsModal()">Métricas</button>
         <button class="btn-secondary" id="auditToggle" onclick="toggleAudit()">Auditoria: ON</button>
         <button class="btn-secondary" id="themeToggle" onclick="toggleTheme()">Tema: Claro</button>
@@ -1311,6 +1311,23 @@
         <span class="graph-legend-item"><span class="graph-dot" style="background:#1D4ED8;"></span>Top 3 Prioridades</span>
         <span class="graph-legend-item"><span class="graph-dot" style="background:#64748B;"></span>Fila Secundária</span>
         <span class="graph-legend-item"><span class="graph-dot" style="background:#047857;"></span>Ideia (Segundo Cérebro)</span>
+      </div>
+      <div class="brain-box" aria-label="Gerenciar ideias do Segundo Cérebro">
+        <div class="sidebar-section-label" style="margin-top:0;">Ideias Salvas no Segundo Cérebro</div>
+        <div class="brain-input-row">
+          <input
+            type="text"
+            id="brainModalInput"
+            class="brain-input"
+            maxlength="500"
+            placeholder="Adicionar ideia ao Segundo Cérebro..."
+            aria-label="Adicionar ideia ao Segundo Cérebro no modal"
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); submitQuickBrainIdea('brainModalInput'); }"
+          />
+          <button type="button" class="brain-add-btn" onclick="submitQuickBrainIdea('brainModalInput')">+ Salvar Ideia</button>
+        </div>
+        <div class="brain-feedback" id="brainModalFeedback" role="status" aria-live="polite"></div>
+        <div id="brainModalList"></div>
       </div>
     </div>
   </div>
@@ -1462,21 +1479,17 @@
     }
 
     function setBrainFeedback(msg, isOk) {
-      const el = document.getElementById('brainFeedback');
-      if (!el) return;
-      el.textContent = msg || '';
-      el.classList.toggle('ok', Boolean(isOk));
+      ['brainFeedback', 'brainModalFeedback'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = msg || '';
+        el.classList.toggle('ok', Boolean(isOk));
+      });
     }
 
-    function renderBrainSidebar(brainNodes) {
-      const box = document.getElementById('brainSidebarList');
+    function renderBrainCardsInto(box, ordered) {
       if (!box) return;
       box.textContent = '';
-
-      const all = Array.isArray(brainNodes) ? brainNodes : [];
-      const active = all.filter(b => b.status !== 'converted');
-      const converted = all.filter(b => b.status === 'converted');
-      const ordered = [...active, ...converted.slice(-2)];
 
       if (ordered.length === 0) {
         const empty = document.createElement('div');
@@ -1492,7 +1505,7 @@
 
         const txt = document.createElement('div');
         txt.className = 'brain-item-text';
-        txt.textContent = idea.label || idea.rawInput || '';
+        txt.textContent = idea.rawInput || idea.label || '';
         card.appendChild(txt);
 
         const foot = document.createElement('div');
@@ -1523,8 +1536,25 @@
       });
     }
 
-    async function submitQuickBrainIdea() {
-      const input = document.getElementById('brainQuickInput');
+    function renderBrainSidebar(brainNodes) {
+      const all = Array.isArray(brainNodes) ? brainNodes : [];
+      const active = all.filter(b => b.status !== 'converted');
+      const converted = all.filter(b => b.status === 'converted');
+      const ordered = [...active, ...converted.slice(-3)];
+
+      const headerBtn = document.getElementById('brainHeaderBtn');
+      if (headerBtn) {
+        headerBtn.textContent = active.length > 0
+          ? 'Segundo Cérebro & Grafo (' + active.length + ')'
+          : 'Segundo Cérebro & Grafo';
+      }
+
+      renderBrainCardsInto(document.getElementById('brainSidebarList'), ordered);
+      renderBrainCardsInto(document.getElementById('brainModalList'), ordered);
+    }
+
+    async function submitQuickBrainIdea(inputId) {
+      const input = document.getElementById(inputId || 'brainQuickInput');
       if (!input) return;
       const text = input.value.trim();
       if (!text) {

@@ -354,7 +354,6 @@ export function createServer() {
 
       if (req.method === 'POST' && url.pathname === '/api/reset') {
         engine.tasks = createInitialTasks();
-        engine.brainNodes = [];
         engine.auditLogs = [];
         engine.fallbackCount = 0;
         engine.pendingConfirmation = null;
@@ -366,8 +365,8 @@ export function createServer() {
           {
             ok: true,
             tasks: engine.tasks,
-            brainNodes: [],
-            graph: buildRoutineGraph(engine.tasks, []),
+            brainNodes: engine.brainNodes,
+            graph: buildRoutineGraph(engine.tasks, engine.brainNodes),
           },
           cookieHeaders
         );

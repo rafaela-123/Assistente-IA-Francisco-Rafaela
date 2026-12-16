@@ -266,7 +266,6 @@ export class OluraStore {
         .run(sid, now, now);
 
       this.db.prepare('DELETE FROM audit_logs WHERE sid = ?').run(sid);
-      this.db.prepare('DELETE FROM brain_nodes WHERE sid = ?').run(sid);
       this.db.prepare('DELETE FROM tasks WHERE sid = ?').run(sid);
 
       const insertTask = this.db.prepare(
