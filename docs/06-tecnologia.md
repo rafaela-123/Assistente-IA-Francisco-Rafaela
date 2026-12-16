@@ -14,11 +14,11 @@
 
 ## Plataforma e modelo
 
-- **Plataforma orquestradora:** **Flowise** (execução local via Node.js com `npx flowise start`), permitindo orquestrar visualmente regras, memória, dois provedores de LLM distintos e logs de execução (*Execution Trace*) sem limites de créditos de nuvem.
-- **Arquitetura Dual-API de modelos:**
-  - **Groq (Camada rápida — baixa latência):** modelos sugeridos `llama-3.1-8b-instant` ou `llama-3.3-70b-versatile` via `GROQ_API_KEY` para extração de entidades (RF02), roteamento de *intents* e respostas rápidas (garantindo RNF01 ≤ 5s).
-  - **Google Gemini API via Google AI Studio (Camada potente — raciocínio/síntese):** modelos `gemini-2.5-pro` (ou `gemini-2.5-flash` quando necessário maior cota/velocidade) via `GEMINI_API_KEY` para geração de *briefings*, priorização Top 3 e replanejamento diário.
-  - **Plano B cruzado:** em caso de erro `429` ou *timeout* (> 4s) no Gemini, a requisição é redirecionada para a Groq (`llama-3.3-70b-versatile`); se a Groq falhar, redireciona para o Gemini Flash ou para o menu determinístico de regras.
+- **Plataforma orquestradora:** Planejada inicialmente com **Flowise local** e consolidada no **motor híbrido próprio em Node.js 22** (`app/olura-engine.mjs` + `app/server.mjs`, zero dependências externas), garantindo controle determinístico total sobre guardas LGPD/OWASP, Plano B cruzado, trilha de auditoria JSON e container endurecido de produção simulada (`Dockerfile` + `docker-compose.yml`).
+- **Arquitetura Dual-API de modelos (validada em 15/12/2026):**
+  - **Groq (Camada rápida — baixa latência):** `openai/gpt-oss-20b` (NLU/extração rápida e Plano B de baixa entropia) e `openai/gpt-oss-120b` (síntese reserva de alta entropia) via `GROQ_API_KEY` *(substituindo `llama-3.1-8b-instant`, descontinuado na conta)*.
+  - **Google Gemini API via Google AI Studio (Camada analítica — síntese):** `gemini-3.5-flash-lite` via `GEMINI_API_KEY` *(substituindo `gemini-2.5-flash`/`pro` indisponíveis para contas novas)* para geração de *briefings* e priorização Top 3.
+  - **Plano B cruzado:** em caso de erro `429` ou *timeout* (> 4,8s) no Gemini, a requisição é redirecionada para a Groq; se a Groq retornar `429` ou `5xx` no NLU, redireciona automaticamente para o Gemini ou para o menu determinístico de regras.
 
 ## Comparação das opções
 

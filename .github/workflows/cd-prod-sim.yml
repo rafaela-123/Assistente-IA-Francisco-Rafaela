@@ -1,0 +1,72 @@
+name: CD — Deploy Simulado de Produção (Release Gate)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-prod-sim
+  cancel-in-progress: false
+
+jobs:
+  release-gate-and-deploy:
+    name: Portão de Release & Validação de Produção Simulada
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Portão obrigatório de sintaxe e segurança OWASP
+        run: npm run check:all
+
+      - name: Build da imagem de release
+        run: |
+          TAG="olura-prod:${GITHUB_SHA::7}"
+          docker build -t "$TAG" .
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Validar container em modo produção simulada
+        run: |
+          docker run -d --name olura-cd-prod \
+            --read-only \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --memory 256m \
+            --cpus 0.5 \
+            --tmpfs /tmp:size=16m,noexec,nosuid \
+            -v /tmp/olura-cd-data:/app/data \
+            -p 127.0.0.1:3030:3030 \
+            "$RELEASE_TAG"
+
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:3030/health | grep -q '"status":"ok"'; then
+              echo "Deploy simulado validado com sucesso!"
+              docker rm -f olura-cd-prod
+              exit 0
+            fi
+            sleep 1
+          done
+
+          docker logs olura-cd-prod
+          docker rm -f olura-cd-prod
+          exit 1
+
+      - name: Resumo do Deploy Simulado
+        run: |
+          {
+            echo "## Deploy Simulado de Produção — Olura"
+            echo "- **Branch:** \`main\`"
+            echo "- **Commit:** \`${GITHUB_SHA::7}\`"
+            echo "- **Imagem validada:** \`${RELEASE_TAG}\`"
+            echo "- **Controles ativos:** \`non-root\`, \`read_only\`, \`cap_drop: ALL\`, \`no-new-privileges\`, headers OWASP, CSRF, Rate-Limit e LGPD"
+          } >> "$GITHUB_STEP_SUMMARY"

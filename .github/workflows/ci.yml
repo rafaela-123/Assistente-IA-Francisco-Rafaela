@@ -1,0 +1,95 @@
+name: CI — Qualidade, Segurança OWASP & Container
+
+on:
+  push:
+    branches: [main, homologacao]
+  pull_request:
+    branches: [main, homologacao]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-owasp:
+    name: Sintaxe, Higiene & Testes OWASP
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Garantir que .env nunca foi versionado
+        run: |
+          if [ -n "$(git ls-files .env .env.local)" ]; then
+            echo "ERRO CRÍTICO: arquivo .env versionado no repositório!"
+            exit 1
+          fi
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validar sintaxe e executar suite de segurança OWASP (10 checks)
+        run: npm run check:all
+
+  secret-scan:
+    name: Varredura de Segredos (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout completo para auditoria de histórico
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Executar Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  container-hardening-and-trivy:
+    name: Build Container Endurecido, Trivy & Smoke Test
+    runs-on: ubuntu-latest
+    needs: [quality-and-owasp]
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Build da imagem de produção simulada
+        run: docker build -t olura-prod-sim:ci .
+
+      - name: Varredura de vulnerabilidades na imagem (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: olura-prod-sim:ci
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+
+      - name: Smoke test do container endurecido (read-only + cap-drop ALL)
+        run: |
+          docker run -d --name olura-ci-smoke \
+            --read-only \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            --tmpfs /tmp:size=16m,noexec,nosuid \
+            -v /tmp/olura-ci-data:/app/data \
+            -p 127.0.0.1:3030:3030 \
+            olura-prod-sim:ci
+
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:3030/health | grep -q '"env":"production"'; then
+              echo "Healthcheck de produção simulada OK!"
+              docker rm -f olura-ci-smoke
+              exit 0
+            fi
+            sleep 1
+          done
+
+          docker logs olura-ci-smoke
+          docker rm -f olura-ci-smoke
+          exit 1

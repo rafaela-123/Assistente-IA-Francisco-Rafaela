@@ -1,0 +1,12 @@
+# Credenciais locais (nunca versionar chaves de API)
+.env
+.env.local
+.env.*.local
+
+# Dados persistidos localmente e logs de execução
+data/
+logs/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

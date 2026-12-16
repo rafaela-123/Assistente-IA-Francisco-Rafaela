@@ -107,8 +107,8 @@ Cada interação grava um registro enxuto no **Execution Trace** do Flowise e no
 
 ## Status da implementação
 
-- [x] Arquitetura de integrações definida (Flowise + Groq + Google Gemini + Auditoria em 3 camadas)
-- [x] Contratos de entrada/saída JSON e Plano B cruzado documentados
-- [ ] Subir Flowise localmente (`npx flowise start`) e configurar `.env` com `GROQ_API_KEY` e `GEMINI_API_KEY`
-- [ ] Montar os 3 fluxos principais no Flowise (`adicionar_tarefa`, `gerar_briefing`, `atualizar_tarefa` + `fallback`)
-- [ ] Validar chamadas reais, *Execution Trace* e `modo auditoria on` com roteiro de testes (Aula 08/09)
+- [x] Arquitetura de integrações definida (Motor Node.js 22 + Groq + Google Gemini + Auditoria em 3 camadas)
+- [x] Contratos de entrada/saída JSON e Plano B cruzado implementados em `app/olura-engine.mjs`
+- [x] Credenciais isoladas em `.env` (bloqueado no `.gitignore`) e modelos ativos validados (`openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `gemini-3.5-flash-lite`)
+- [x] Suite de 15 testes funcionais (`scripts/run-tests.mjs` — **15/15 · 100%**) e suite de segurança OWASP (`scripts/test-security.mjs` — **10/10**) executadas
+- [x] Ambiente simulado de produção endurecido (`app/server.mjs`, `Dockerfile`, `docker-compose.yml`) e pipelines CI/CD (`.github/workflows/ci.yml` e `cd-prod-sim.yml`) configurados

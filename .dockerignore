@@ -1,0 +1,10 @@
+.git
+.github
+.env
+.env.*
+data/
+logs/
+node_modules/
+*.log
+docs/*.md
+docs/04-fluxos-diagrama.png

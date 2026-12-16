@@ -730,6 +730,23 @@
     .composer-input::placeholder { color: var(--slate); }
     .composer-input:focus { outline: none; }
 
+    /* Acessibilidade teclado (WCAG 2.2 AA :focus-visible) */
+    button:focus-visible, a:focus-visible {
+      outline: 3px solid var(--cobalt);
+      outline-offset: 2px;
+    }
+    body.dark-mode button:focus-visible, body.dark-mode a:focus-visible {
+      outline-color: var(--cobalt-light);
+    }
+    .composer:focus-within {
+      outline: 2px solid var(--cobalt);
+      outline-offset: 1px;
+    }
+    .live-reply {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
     .composer-hint {
       margin-top: 6px;
       font-size: 12px;
@@ -781,6 +798,7 @@
       <button class="proto-btn active" onclick="showScreen('tela1', this)">01 Boas-vindas</button>
       <button class="proto-btn" onclick="showScreen('tela2', this)">02 Briefing Top 3</button>
       <button class="proto-btn" onclick="showScreen('tela3', this)">03 Confirmação RN03</button>
+      <button class="proto-btn" id="liveTabBtn" onclick="showScreen('telaLive', this)">04 Chat ao Vivo</button>
       <button class="proto-btn" id="auditToggle" onclick="toggleAudit()">Auditoria: ON</button>
       <button class="proto-btn" id="themeToggle" onclick="toggleTheme()">Tema: Claro</button>
     </div>
@@ -978,11 +996,34 @@
       </div>
     </main>
 
+    <!-- ==================== TELA 4: CHAT AO VIVO (DUAL-API REAL) ==================== -->
+    <main id="telaLive" class="screen" aria-label="Chat ao vivo com a Olura">
+      <div class="msg-row ai">
+        <svg class="ai-glyph olura-logo-darkable" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M 12 24 A 20 20 0 0 1 52 24 L 41 24 A 9 9 0 0 0 23 24 Z" fill="#FF4D00"/>
+          <rect x="12" y="27" width="11" height="10" fill="#0A0A0D"/>
+          <rect x="41" y="27" width="11" height="10" fill="#0A0A0D"/>
+          <path class="olura-dark-part" d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#0A0A0D"/>
+        </svg>
+        <div class="msg-stack">
+          <div class="bubble-ai-clean">
+            Olá! Eu sou a <strong>Olura</strong>, sua assistente de IA (Dual-API Groq + Gemini). Digite abaixo para testar ao vivo — seu briefing, novas tarefas, confirmações RN03 ou testes de segurança LGPD/OWASP.
+          </div>
+          <div class="chips-inline">
+            <button class="chip" onclick="sendLiveMessage('Me dá meu briefing de hoje')">Me dá meu briefing de hoje</button>
+            <button class="chip" onclick="sendLiveMessage('Tô travado com tanta coisa, por onde eu começo agora?')">Estou sobrecarregado</button>
+            <button class="chip" onclick="sendLiveMessage('Exclui a reunião das 09:30')">Testar RN03</button>
+          </div>
+        </div>
+      </div>
+      <div id="liveMessages" style="display:flex; flex-direction:column; gap:14px;"></div>
+    </main>
+
     <!-- Composer inferior fixo -->
     <footer class="composer-wrap">
       <div class="composer">
-        <input class="composer-input" type="text" placeholder="Escreva uma tarefa, compromisso ou peça seu briefing..." aria-label="Mensagem para Olura" />
-        <button class="btn-primary-signal" aria-label="Enviar mensagem">Enviar →</button>
+        <input id="composerInput" class="composer-input" type="text" maxlength="1200" placeholder="Escreva uma tarefa, compromisso ou peça seu briefing..." aria-label="Mensagem para Olura" />
+        <button id="composerSend" class="btn-primary-signal" aria-label="Enviar mensagem" onclick="handleComposerSend()">Enviar →</button>
       </div>
       <div class="composer-hint">
         <span>Olura · Agente de IA — Revise compromissos críticos antes de confirmar.</span>
@@ -1015,6 +1056,97 @@
       btn.textContent = isDark ? 'Tema: Escuro' : 'Tema: Claro';
       btn.classList.toggle('active', isDark);
     }
+
+    function appendLiveBubble(role, text, audit) {
+      const container = document.getElementById('liveMessages');
+      if (!container) return;
+      const row = document.createElement('div');
+      row.className = 'msg-row ' + (role === 'user' ? 'user' : 'ai');
+      const stack = document.createElement('div');
+      stack.className = 'msg-stack';
+
+      if (role === 'ai' && audit) {
+        const strip = document.createElement('div');
+        strip.className = 'telemetry-strip';
+        const pill = document.createElement('span');
+        pill.className = 'pill ' + (audit.status === 'fallback' || audit.status === 'blocked_lgpd' || audit.status === 'blocked_injection' ? 'pill-signal' : 'pill-cobalt');
+        pill.textContent = '● ' + String(audit.provedor || 'SISTEMA').toUpperCase() + ' · ' + (audit.latencia_ms ?? 0) + 'MS';
+        strip.appendChild(pill);
+        stack.appendChild(strip);
+      }
+
+      const bubble = document.createElement('div');
+      bubble.className = (role === 'user' ? 'bubble-user' : 'bubble-ai-clean') + ' live-reply';
+      bubble.textContent = text;
+      stack.appendChild(bubble);
+
+      if (role === 'ai' && audit) {
+        const auditBox = document.createElement('div');
+        auditBox.className = 'audit-light';
+        const left = document.createElement('span');
+        left.textContent = '[MODO AUDITORIA] ' + (audit.modelo || 'local') + ' · ' + (audit.acao_executada || '-');
+        const right = document.createElement('span');
+        right.textContent = 'INTENT: ' + (audit.intent || '-') + ' · STATUS: ' + (audit.status || '-');
+        auditBox.appendChild(left);
+        auditBox.appendChild(right);
+        stack.appendChild(auditBox);
+      }
+
+      row.appendChild(stack);
+      container.appendChild(row);
+      row.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+
+    async function sendLiveMessage(text) {
+      const msg = String(text || '').trim();
+      if (!msg) return;
+      showScreen('telaLive', document.getElementById('liveTabBtn'));
+      appendLiveBubble('user', msg);
+
+      const sendBtn = document.getElementById('composerSend');
+      if (sendBtn) sendBtn.disabled = true;
+
+      if (window.location.protocol === 'file:') {
+        appendLiveBubble('ai', 'Você abriu o protótipo como arquivo local (file://). Para conversar ao vivo com a Groq e o Gemini, inicie o servidor com "npm start" e acesse http://127.0.0.1:3030.');
+        if (sendBtn) sendBtn.disabled = false;
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          appendLiveBubble('ai', data.error || 'Erro ao processar sua mensagem.');
+        } else {
+          appendLiveBubble('ai', data.reply, data.audit);
+        }
+      } catch {
+        appendLiveBubble('ai', 'Não consegui conectar ao servidor local da Olura. Verifique se "npm start" está rodando.');
+      } finally {
+        if (sendBtn) sendBtn.disabled = false;
+      }
+    }
+
+    function handleComposerSend() {
+      const input = document.getElementById('composerInput');
+      if (!input) return;
+      const val = input.value;
+      if (!val.trim()) return;
+      input.value = '';
+      sendLiveMessage(val);
+    }
+
+    const composerEl = document.getElementById('composerInput');
+    if (composerEl) {
+      composerEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleComposerSend();
+      });
+    }
+
     const params = new URLSearchParams(window.location.search);
     if (params.get('clean') === '1') document.body.classList.add('clean-mode');
     if (params.get('mobile') === '1') document.body.classList.add('mobile-preview');

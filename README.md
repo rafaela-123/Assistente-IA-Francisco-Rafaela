@@ -36,4 +36,26 @@ A **Olura** é um assistente cognitivo pessoal projetado para gerar **briefings 
 - [x] **Aula 07 (10/12):** Especificação de integrações Dual-API, Plano B e auditoria (`docs/07-integracoes.md`)
 - [x] **Aula 08 (11/12):** Identidade visual Neo-Swiss v2, jornada, 3 telas navegáveis e acessibilidade WCAG 2.2 (`docs/08-interface.md`)
 - [x] **Aula 09 (14/12):** Roteiro com 15 casos de teste, métricas e plano de melhorias (`docs/09-testes.md`)
-- [ ] **Apresentação final (15/12):** Executar `TC01`–`TC15` no Flowise local (Groq + Gemini) e demonstração prática do assistente funcional
+- [x] **Apresentação final (15/12):** Executar `TC01`–`TC15` nas APIs reais (Groq + Gemini — **15/15 · 100%**, fallback `6,7%`, latência média global `1.206 ms`, 100% ≤ 5s) e demonstração prática do assistente funcional
+
+## Como executar a Olura, testes e ambiente simulado de produção
+
+Requer **Node.js 22+** (zero dependências externas) ou **Docker**:
+
+1. Copie `.env.example` para `.env` e preencha `GROQ_API_KEY` e `GEMINI_API_KEY` (`.env`, `data/` e `logs/` são ignorados pelo `.gitignore`).
+2. Rode os **testes de segurança OWASP & smoke test de produção** (100% offline):
+   ```bash
+   npm run check:all
+   ```
+3. Rode os **15 casos de teste funcionais (`TC01`–`TC15`)** nas APIs reais:
+   ```bash
+   npm run test:api
+   ```
+4. Suba o **ambiente simulado de produção** (com chat ao vivo em `http://127.0.0.1:3030` + aba **04 Chat ao Vivo**):
+   - **Via Node.js 22:** `npm run start:prod`
+   - **Via Docker endurecido (`non-root`, `read_only`, `cap_drop: ALL`):** `docker compose up --build`
+
+## Pipelines CI/CD e Segurança
+
+- **CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** verificação de sintaxe, bloqueio de `.env` versionado, 10 testes de segurança OWASP (`CSP`, `X-Frame-Options`, `CSRF`, `413` body limit, `429` rate-limit, `HttpOnly/SameSite=Strict`, anti path-traversal, LGPD e OWASP LLM), varredura de segredos (**Gitleaks**), scan de imagem (**Trivy**) e smoke test de container endurecido.
+- **CD ([.github/workflows/cd-prod-sim.yml](.github/workflows/cd-prod-sim.yml)):** restrito à branch `main`, executa portão obrigatório de segurança (`npm run check:all`), gera imagem de release por SHA e valida `/health` em modo `APP_ENV=production`.

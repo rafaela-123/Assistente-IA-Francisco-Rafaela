@@ -1,0 +1,33 @@
+# Ambiente simulado de produção da Olura (hardening de container OWASP/CIS)
+services:
+  olura-prod:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: olura-prod-sim
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3030:3030"
+    env_file:
+      - .env
+    environment:
+      - APP_ENV=production
+      - NODE_ENV=production
+      - OLURA_HOST=0.0.0.0
+      - OLURA_PORT=3030
+      - OLURA_DATA_DIR=/app/data
+      - OLURA_RATE_LIMIT_MAX=30
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+    volumes:
+      - olura_data:/app/data
+    mem_limit: 256m
+    cpus: "0.50"
+
+volumes:
+  olura_data:
