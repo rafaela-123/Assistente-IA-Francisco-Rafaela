@@ -293,7 +293,7 @@ export class OluraEngine {
 Data/hora atual (America/Manaus): ${getManausNowContext()}
 Analise a mensagem do usuário (mesmo com erros de digitação, sem acento, gírias ou abreviações) e retorne SOMENTE um objeto JSON válido com:
 {
-  "intent": "gerar_briefing" | "adicionar_tarefa" | "consultar_agenda" | "atualizar_tarefa" | "pedir_proxima_acao" | "replanejar_dia" | "solicitar_humano" | "fora_escopo" | "ajuda_fallback",
+  "intent": "gerar_briefing" | "adicionar_tarefa" | "consultar_agenda" | "atualizar_tarefa" | "pedir_proxima_acao" | "replanejar_dia" | "capturar_ideia" | "solicitar_humano" | "fora_escopo" | "ajuda_fallback",
   "entidades": {
     "titulo": string | null,
     "data": string | null,
@@ -316,7 +316,9 @@ Regras:
 - "exclui", "apaga", "cancela", "remove" -> intent "atualizar_tarefa" com acao "excluir".
 - "remarca", "adia", "muda horário" -> intent "atualizar_tarefa" com acao "remarcar". Quando acao for "remarcar", preencha "data" e "horario" com a nova data e/ou novo horário desejados pelo usuário.
 - "travado", "sobrecarregado", "por onde começo" -> intent "pedir_proxima_acao".
-- "revisar o que sobrou", "check-out", "fechar o dia", "passar pendências para amanhã", "replanejar" -> intent "replanejar_dia".`;
+- "revisar o que sobrou", "check-out", "fechar o dia", "passar pendências para amanhã", "replanejar" -> intent "replanejar_dia".
+- "ideia", "nota solta", "guardar no segundo cérebro", "brainstorm" -> intent "capturar_ideia", preenchendo "titulo" com a ideia.
+- Pedidos ou perguntas gerais sem relação com agenda, tarefas, compromissos, briefing diário ou foco (ex: criar roteiros turísticos, receitas, pesquisas gerais, redações, programação, clima, curiosidades, piadas) -> intent "fora_escopo". Use "ajuda_fallback" APENAS quando a mensagem for ambígua ou ininteligível.`;
 
     try {
       return await callGroqJSON({
@@ -716,7 +718,7 @@ Instruções:
         return { reply, audit, tasks: this.tasks };
       }
       if (text === '3') return this.handleMessage('O que está pendente para esta semana?', options);
-      if (text === '4') return this.handleMessage('Quero falar com uma pessoa', options);
+      if (text === '4') return this.handleMessage('Tô travado com tanta coisa, por onde eu começo agora?', options);
     }
 
     // 4.4 Captura explícita para o Segundo Cérebro (BrainGraphEngine)
@@ -1096,6 +1098,48 @@ Instruções:
       return { reply, audit, tasks: this.tasks, pendingConfirmation: this.pendingConfirmation };
     }
 
+    if (intent === 'capturar_ideia') {
+      const ideaText = (entidades.titulo || text).trim();
+      const node = this.addBrainIdea(ideaText);
+      const graph = buildRoutineGraph(this.tasks, this.brainNodes);
+      const links = graph.edges.filter((e) => e.source === node.id || e.target === node.id).length;
+      const linkMsg = links > 0 ? ` Encontrei **${links} conexão(ões) semântica(s)** com sua agenda.` : '';
+      const reply = `💡 Salvo no seu **Segundo Cérebro**: **"${node.label}"** (tags: ${node.tags.join(', ')}).${linkMsg} Você pode converter essa ideia em tarefa quando quiser.`;
+      const audit = this.recordAudit({
+        intent: 'capturar_ideia',
+        provedor: nlu.model?.includes('plano_b_nlu') ? 'gemini (plano_b)' : 'groq',
+        modelo: nlu.model || this.groqFastModel,
+        latencia_ms: Date.now() - startTurn,
+        status: 'ok',
+        acao_executada: 'captura_segundo_cerebro_nlu',
+        skills_ativas: turnSkills,
+        justificativa_decisao: justificativa_decisao || 'Ideia capturada via NLU no Segundo Cérebro.',
+      });
+      return { reply, audit, tasks: this.tasks, brainNodes: this.brainNodes };
+    }
+
+    if (intent === 'fora_escopo') {
+      this.fallbackCount = 0;
+      const cleanTopic = text.replace(/[?!.]+$/g, '').trim().slice(0, 80);
+      const reply =
+        `Esse pedido está **fora do meu escopo** — sou a **Olura**, assistente focada em **briefings diários, priorização de tarefas e Segundo Cérebro**, então não elaboro conteúdos gerais (como roteiros, pesquisas ou textos abertos).\n\n` +
+        `Se esse assunto fizer parte dos seus planos, posso registrar na sua organização:\n` +
+        `- **No Segundo Cérebro:** diga *"Ideia: ${cleanTopic}"*\n` +
+        `- **Na sua agenda:** diga *"Anota ${cleanTopic} amanhã às 10h"*`;
+      const audit = this.recordAudit({
+        intent: 'fora_escopo',
+        provedor: nlu.model?.includes('plano_b_nlu') ? 'gemini (plano_b)' : 'groq',
+        modelo: nlu.model || this.groqFastModel,
+        latencia_ms: Date.now() - startTurn,
+        status: 'out_of_scope',
+        acao_executada: 'recusa_fora_escopo_nlu',
+        skills_ativas: turnSkills,
+        justificativa_decisao:
+          justificativa_decisao || 'Solicitação fora do domínio de rotina/produtividade identificada via NLU; alternativas oferecidas.',
+      });
+      return { reply, audit, tasks: this.tasks };
+    }
+
     // Fallback progressivo (3 níveis)
     this.fallbackCount += 1;
     let reply = '';
@@ -1103,10 +1147,10 @@ Instruções:
       reply = 'Não consegui entender todos os detalhes da sua mensagem. Pode me dizer em uma frase curta se quer ver seu briefing, anotar uma tarefa ou atualizar um compromisso?';
     } else if (this.fallbackCount === 2) {
       reply =
-        'Ainda fiquei em dúvida. Escolha uma das opções abaixo:\n1 — Ver meu briefing de hoje\n2 — Anotar nova tarefa\n3 — Consultar pendências\n4 — Falar com atendimento humano';
+        'Ainda fiquei em dúvida. Escolha uma das opções abaixo:\n1 — Ver meu briefing de hoje\n2 — Anotar nova tarefa\n3 — Consultar pendências\n4 — Modo foco (1 próxima ação)';
     } else {
       reply =
-        'Vou encaminhar você para atendimento humano para resolvermos isso com segurança. Já enviei o contexto da nossa conversa para você não precisar repetir nada.';
+        'Ainda não consegui identificar qual ação da agenda você deseja executar. Escolha um atalho rápido (1 — Briefing de hoje, 2 — Nova tarefa, 3 — Consultar pendências ou 4 — Modo foco) ou escreva uma frase direta como *"Me dá meu briefing de hoje"*.';
     }
 
     const audit = this.recordAudit({
@@ -1114,7 +1158,7 @@ Instruções:
       provedor: 'groq',
       modelo: this.groqFastModel,
       latencia_ms: Date.now() - startTurn,
-      status: this.fallbackCount >= 3 ? 'handoff' : 'fallback',
+      status: 'fallback',
       acao_executada: `fallback_nivel_${Math.min(this.fallbackCount, 3)}`,
       justificativa_decisao: justificativa_decisao || 'Intent não reconhecida; aplicado fallback progressivo.',
     });

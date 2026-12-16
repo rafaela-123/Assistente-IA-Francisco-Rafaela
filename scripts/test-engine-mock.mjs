@@ -1,6 +1,6 @@
 /**
  * Testes unitários 100% offline do motor OluraEngine usando mock determinístico de fetch
- * Cobre 15 cenários críticos (NLU, Plano B cruzado, Segundo Cérebro, Grafo, Skills, RN03, LGPD, OWASP)
+ * Cobre 16 cenários críticos (NLU, Plano B cruzado, Segundo Cérebro, Grafo, Skills, RN03, LGPD, OWASP)
  */
 import assert from 'node:assert/strict';
 import { OluraEngine, createInitialTasks } from '../app/olura-engine.mjs';
@@ -85,6 +85,14 @@ function classifyMock(userPrompt) {
       entidades: {},
       entropia: /cansado|travado|sobrecarregado/i.test(userPrompt) ? 'alta' : 'baixa',
       justificativa_decisao: 'mock: gerar briefing',
+    };
+  }
+  if (/roteiro\s+tur[ií]stico/i.test(userPrompt)) {
+    return {
+      intent: 'fora_escopo',
+      entidades: {},
+      entropia: 'baixa',
+      justificativa_decisao: 'mock: roteiro turístico fora do escopo de produtividade',
     };
   }
   return {
@@ -358,7 +366,17 @@ async function run() {
     assert.ok(block.includes('RNF06'));
   });
 
-  console.log(`\n=== TESTES UNITÁRIOS (MOCK): ${passed}/15 PASSARAM ===`);
+  await test('16. Pedido geral via NLU (ex.: roteiro turístico) responde fora_escopo sem acionar fallback', async () => {
+    const eng = makeEngine();
+    const res = await eng.handleMessage('faça um roteiro turistico de maues');
+    assert.equal(res.audit.intent, 'fora_escopo');
+    assert.equal(res.audit.status, 'out_of_scope');
+    assert.equal(eng.fallbackCount, 0);
+    assert.match(res.reply, /fora do meu escopo/i);
+    assert.match(res.reply, /Segundo Cérebro/i);
+  });
+
+  console.log(`\n=== TESTES UNITÁRIOS (MOCK): ${passed}/16 PASSARAM ===`);
 }
 
 run().catch((err) => {

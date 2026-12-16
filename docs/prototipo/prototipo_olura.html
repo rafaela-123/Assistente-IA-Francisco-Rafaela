@@ -736,12 +736,22 @@
       flex-wrap: wrap;
     }
     body.hide-audit .audit-dark,
-    body.hide-audit .audit-light { display: none; }
+    body.hide-audit .audit-light,
+    body.hide-audit .telemetry-strip { display: none; }
 
     /* ================= MODO ESCURO (WCAG 2.2 AA) ================= */
     body.dark-mode {
+      color-scheme: dark;
       background: #0A0A0D;
       color: #F7F6F3;
+    }
+    body.dark-mode * {
+      scrollbar-color: #3A3A46 #121217;
+    }
+    body.dark-mode .telemetry-strip {
+      background-color: #16161E;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      border-color: #2E3A59;
     }
     body.dark-mode .proto-bar {
       background: #15151A;
@@ -1731,6 +1741,8 @@
       return btn;
     }
 
+    let lastUserPrompt = '';
+
     function appendLiveBubble(role, text, audit) {
       const container = document.getElementById('liveMessages');
       if (!container) return;
@@ -1817,6 +1829,16 @@
             csatBar.appendChild(b);
           }
           stack.appendChild(csatBar);
+        } else if (audit.intent === 'fora_escopo') {
+          const chips = document.createElement('div');
+          chips.className = 'chips-inline';
+          if (lastUserPrompt) {
+            const topic = lastUserPrompt.slice(0, 100);
+            chips.appendChild(makeChip('💡 Salvar como ideia no Segundo Cérebro', () => sendLiveMessage('Ideia: ' + topic)));
+          }
+          chips.appendChild(makeChip('📋 Ver meu briefing', () => sendLiveMessage('Me dá meu briefing de hoje')));
+          chips.appendChild(makeChip('🎯 Modo foco (1 ação)', () => sendLiveMessage('Tô travado, por onde eu começo agora?')));
+          stack.appendChild(chips);
         }
 
         const auditBox = document.createElement('div');
@@ -1838,6 +1860,7 @@
     async function sendLiveMessage(text) {
       const msg = String(text || '').trim();
       if (!msg) return;
+      lastUserPrompt = msg;
       appendLiveBubble('user', msg);
 
       const sendBtn = document.getElementById('composerSend');
