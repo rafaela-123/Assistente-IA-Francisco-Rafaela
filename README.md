@@ -52,12 +52,19 @@ Requer **Node.js 22+** (zero dependências externas) ou **Docker**:
    ```bash
    npm run test:api
    ```
-4. Suba o **ambiente simulado de produção** (persistência SQLite nativa com `node:sqlite` + TTL LGPD de 7 dias, chat ao vivo em `http://127.0.0.1:3030`, painel lateral de tarefas, CSAT 1–5 e modal de **Métricas**):
+4. Suba o **ambiente simulado de produção local** (persistência SQLite nativa com `node:sqlite` + TTL LGPD de 7 dias, chat ao vivo em `http://127.0.0.1:3030`, painel lateral de tarefas, CSAT 1–5 e modal de **Métricas**):
    - **Via Node.js 22:** `npm run start:prod`
    - **Via Docker endurecido (`non-root`, `read_only`, `cap_drop: ALL`):** `docker compose up --build`
-   - **Deploy HTTPS público (com QR Code para testes ao vivo):** importe o repositório no Render usando o blueprint [render.yaml](render.yaml) e cadastre `GROQ_API_KEY` e `GEMINI_API_KEY` no painel de variáveis secretas.
+
+## Deploy em Produção Real (HTTPS Público no Render)
+
+Publique a **Olura** em produção gratuita com HTTPS público em 1 minuto usando o Blueprint oficial ([render.yaml](render.yaml)):
+
+1. **Clique no link direto de 1 clique:** [Deploy to Render — Olura](https://dashboard.render.com/blueprint/new?repo=https://github.com/rafaela-123/Assistente-IA-Francisco-Rafaela)
+2. Cole as suas duas chaves nas variáveis secretas solicitadas (`GROQ_API_KEY` e `GEMINI_API_KEY`).
+3. Clique em **Apply** — o Render constrói o container endurecido e libera sua URL pública HTTPS (ex.: `https://olura-assistente-ia.onrender.com`) com deploy contínuo a cada push em `main`.
 
 ## Pipelines CI/CD e Segurança
 
 - **CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** verificação de sintaxe, bloqueio de `.env` versionado, **12 testes unitários mockados** (`npm run test:unit`), **11 testes de segurança OWASP & SQLite** (`CSP`, `X-Frame-Options`, `CSRF`, `413` body limit, `429` rate-limit, `HttpOnly/SameSite=Strict`, anti path-traversal, LGPD, OWASP LLM e validação CSAT), varredura de segredos (**Gitleaks**), scan de imagem (**Trivy**) e smoke test de container endurecido.
-- **CD ([.github/workflows/cd-prod-sim.yml](.github/workflows/cd-prod-sim.yml)):** restrito à branch `main`, executa portão obrigatório de qualidade/segurança (`npm run check:all`), gera imagem de release por SHA e valida `/health` em modo `APP_ENV=production`.
+- **CD ([.github/workflows/cd-prod-sim.yml](.github/workflows/cd-prod-sim.yml)):** restrito à branch `main`, executa portão obrigatório de qualidade/segurança (`npm run check:all`), gera imagem de release por SHA, valida container endurecido e aciona o Deploy Hook no Render (`RENDER_DEPLOY_HOOK_URL`, quando configurado).

@@ -1,4 +1,4 @@
-name: CD — Deploy Simulado de Produção (Release Gate)
+name: CD — Release Gate & Deploy em Produção (Render)
 
 on:
   push:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   release-gate-and-deploy:
-    name: Portão de Release & Validação de Produção Simulada
+    name: Portão de Release & Deploy em Produção
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -35,7 +35,7 @@ jobs:
           docker build -t "$TAG" .
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
 
-      - name: Validar container em modo produção simulada
+      - name: Validar container em modo produção endurecido
         run: |
           docker run -d --name olura-cd-prod \
             --read-only \
@@ -50,7 +50,7 @@ jobs:
 
           for i in $(seq 1 15); do
             if curl -fsS http://127.0.0.1:3030/health | grep -q '"status":"ok"'; then
-              echo "Deploy simulado validado com sucesso!"
+              echo "Container de release validado com sucesso!"
               docker rm -f olura-cd-prod
               exit 0
             fi
@@ -61,10 +61,41 @@ jobs:
           docker rm -f olura-cd-prod
           exit 1
 
-      - name: Resumo do Deploy Simulado
+      - name: Acionar Deploy Hook de Produção no Render (quando configurado)
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL" >/dev/null
+            echo "Deploy Hook do Render acionado com sucesso."
+            {
+              echo "## Deploy em Produção Real Acionado — Olura"
+              echo "- **Branch:** \`main\`"
+              echo "- **Commit:** \`${GITHUB_SHA::7}\`"
+              echo "- **Imagem validada:** \`${RELEASE_TAG}\`"
+              echo "- **Status:** Release Gate aprovado e Deploy Hook do Render acionado."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "RENDER_DEPLOY_HOOK_URL não configurado; deploy via Blueprint/autoDeploy ativo no Render."
+          fi
+
+          if [ -n "$PRODUCTION_URL" ]; then
+            HEALTH_URL="${PRODUCTION_URL%/}/health"
+            for i in $(seq 1 12); do
+              if curl -fsS "$HEALTH_URL" | grep -q '"status":"ok"'; then
+                echo "Healthcheck de produção em $HEALTH_URL validado!"
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Aviso: healthcheck em $HEALTH_URL ainda não respondeu dentro da janela."
+          fi
+
+      - name: Resumo do Release Gate
         run: |
           {
-            echo "## Deploy Simulado de Produção — Olura"
+            echo "## Release Gate — Olura"
             echo "- **Branch:** \`main\`"
             echo "- **Commit:** \`${GITHUB_SHA::7}\`"
             echo "- **Imagem validada:** \`${RELEASE_TAG}\`"

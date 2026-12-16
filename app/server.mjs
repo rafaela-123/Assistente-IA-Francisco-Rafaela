@@ -36,12 +36,13 @@ loadEnvFile(path.join(ROOT_DIR, '.env'));
 
 const APP_ENV = process.env.APP_ENV || process.env.NODE_ENV || 'development';
 const HOST = process.env.OLURA_HOST || '127.0.0.1';
-const PORT = Number(process.env.OLURA_PORT || 3030);
+const PORT = Number(process.env.OLURA_PORT || process.env.PORT || 3030);
 const MAX_BODY_BYTES = Number(process.env.OLURA_MAX_BODY_BYTES || 16 * 1024);
 const MAX_MESSAGE_CHARS = 1200;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = Number(process.env.OLURA_RATE_LIMIT_MAX || 30);
 const DATA_DIR = path.resolve(process.env.OLURA_DATA_DIR || path.join(ROOT_DIR, 'data'));
+const TRUST_PROXY = process.env.OLURA_TRUST_PROXY === '1';
 
 const STARTED_AT = Date.now();
 const rateLimitStore = new Map();
@@ -95,7 +96,8 @@ function sendJson(res, statusCode, payload, extraHeaders = {}) {
 function validateOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return true; // chamadas same-origin / CLI sem Origin
-  const host = req.headers.host;
+  const rawHost = TRUST_PROXY ? req.headers['x-forwarded-host'] || req.headers.host : req.headers.host;
+  const host = rawHost ? String(rawHost).split(',')[0].trim() : '';
   if (!host) return false;
   return origin === `http://${host}` || origin === `https://${host}`;
 }
@@ -194,7 +196,10 @@ export function createServer() {
 
   const server = http.createServer(async (req, res) => {
     const reqStart = Date.now();
-    const clientIp = (req.socket?.remoteAddress || '127.0.0.1').replace(/^::ffff:/, '');
+    const forwardedIp = TRUST_PROXY ? req.headers['x-forwarded-for'] : '';
+    const clientIp = forwardedIp
+      ? String(forwardedIp).split(',')[0].trim()
+      : (req.socket?.remoteAddress || '127.0.0.1').replace(/^::ffff:/, '');
 
     try {
       const url = new URL(req.url || '/', `http://${req.headers.host || `${HOST}:${PORT}`}`);
