@@ -62,6 +62,20 @@ export class OluraStore {
         comment TEXT,
         created_at TEXT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS brain_nodes (
+        sid TEXT NOT NULL,
+        id TEXT NOT NULL,
+        pos INTEGER NOT NULL,
+        label TEXT NOT NULL,
+        raw_input TEXT NOT NULL,
+        tags TEXT NOT NULL DEFAULT '[]',
+        viability_score INTEGER NOT NULL DEFAULT 80,
+        status TEXT NOT NULL DEFAULT 'captured',
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (sid, id),
+        FOREIGN KEY (sid) REFERENCES sessions(sid) ON DELETE CASCADE
+      );
     `);
 
     this.purgeExpiredSessions(7);
@@ -82,6 +96,30 @@ export class OluraStore {
     const tasks = this.db
       .prepare('SELECT id, titulo, data, horario, prioridade, contexto, status FROM tasks WHERE sid = ? ORDER BY pos ASC')
       .all(sid);
+
+    const brainRows = this.db
+      .prepare(
+        'SELECT id, label, raw_input, tags, viability_score, status, created_at FROM brain_nodes WHERE sid = ? ORDER BY pos ASC'
+      )
+      .all(sid);
+
+    const brainNodes = brainRows.map((b) => {
+      let tags = [];
+      try {
+        tags = b.tags ? JSON.parse(b.tags) : [];
+      } catch {
+        tags = [];
+      }
+      return {
+        id: b.id,
+        label: b.label,
+        rawInput: b.raw_input,
+        tags: Array.isArray(tags) ? tags : [],
+        viabilityScore: Number(b.viability_score ?? 80),
+        status: b.status || 'captured',
+        createdAt: b.created_at,
+      };
+    });
 
     const auditLogs = this.db
       .prepare(
@@ -108,6 +146,7 @@ export class OluraStore {
 
     return {
       tasks,
+      brainNodes,
       auditLogs,
       fallbackCount: Number(row.fallback_count || 0),
       pendingConfirmation,
@@ -155,6 +194,26 @@ export class OluraStore {
           String(t.prioridade || 'normal'),
           String(t.contexto || 'trabalho'),
           String(t.status || 'pendente')
+        );
+      });
+
+      this.db.prepare('DELETE FROM brain_nodes WHERE sid = ?').run(sid);
+      const insertBrain = this.db.prepare(
+        `INSERT INTO brain_nodes (sid, id, pos, label, raw_input, tags, viability_score, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      const brainNodes = Array.isArray(engine.brainNodes) ? engine.brainNodes : [];
+      brainNodes.forEach((b, idx) => {
+        insertBrain.run(
+          sid,
+          String(b.id),
+          idx,
+          String(b.label || ''),
+          String(b.rawInput || b.label || ''),
+          JSON.stringify(Array.isArray(b.tags) ? b.tags : []),
+          Number(b.viabilityScore ?? 80),
+          String(b.status || 'captured'),
+          String(b.createdAt || now)
         );
       });
 
@@ -207,6 +266,7 @@ export class OluraStore {
         .run(sid, now, now);
 
       this.db.prepare('DELETE FROM audit_logs WHERE sid = ?').run(sid);
+      this.db.prepare('DELETE FROM brain_nodes WHERE sid = ?').run(sid);
       this.db.prepare('DELETE FROM tasks WHERE sid = ?').run(sid);
 
       const insertTask = this.db.prepare(

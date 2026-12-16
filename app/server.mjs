@@ -11,7 +11,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { OluraStore } from './db.mjs';
-import { OluraEngine, createInitialTasks, detectSensitiveData } from './olura-engine.mjs';
+import { OluraEngine, createInitialTasks, detectSensitiveData, inferContexto } from './olura-engine.mjs';
+import { buildRoutineGraph } from './graph-engine.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -175,6 +176,7 @@ export function createServer() {
         const eng = new OluraEngine({
           sessionId: `sess-${sid.slice(0, 8)}`,
           initialTasks: saved.tasks.length > 0 ? saved.tasks : createInitialTasks(),
+          brainNodes: saved.brainNodes || [],
           pendingSlot: saved.pendingSlot || null,
         });
         eng.auditLogs = saved.auditLogs || [];
@@ -239,6 +241,8 @@ export function createServer() {
             env: APP_ENV,
             ready: Boolean(process.env.GROQ_API_KEY && process.env.GEMINI_API_KEY),
             tasks: engine.tasks,
+            brainNodes: engine.brainNodes,
+            graph: buildRoutineGraph(engine.tasks, engine.brainNodes),
             auditLogs: engine.auditLogs.slice(-20),
           },
           cookieHeaders
@@ -247,6 +251,89 @@ export function createServer() {
 
       if (req.method === 'GET' && url.pathname === '/api/metrics') {
         return sendJson(res, 200, store.getMetrics(sid), cookieHeaders);
+      }
+
+      if (req.method === 'GET' && url.pathname === '/api/graph') {
+        return sendJson(
+          res,
+          200,
+          {
+            graph: buildRoutineGraph(engine.tasks, engine.brainNodes),
+            brainNodes: engine.brainNodes,
+          },
+          cookieHeaders
+        );
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/brain') {
+        const parsed = await readJsonBody(req);
+        const text = typeof parsed.text === 'string' ? parsed.text.trim() : '';
+        if (!text || text.length > 500) {
+          return sendJson(
+            res,
+            400,
+            { error: 'Envie uma ideia com 1 a 500 caracteres para o Segundo Cérebro.' },
+            cookieHeaders
+          );
+        }
+        if (detectSensitiveData(text)) {
+          return sendJson(
+            res,
+            400,
+            { error: 'Bloqueado pela LGPD (RN01): não armazene CPF, senhas ou dados bancários no Segundo Cérebro.' },
+            cookieHeaders
+          );
+        }
+        const node = engine.addBrainIdea(text, Array.isArray(parsed.tags) ? parsed.tags : []);
+        store.saveSession(sid, engine);
+        logEvent('info', 'brain_idea_captured', { session: engine.sessionId, id: node.id });
+        return sendJson(
+          res,
+          201,
+          {
+            ok: true,
+            node,
+            brainNodes: engine.brainNodes,
+            graph: buildRoutineGraph(engine.tasks, engine.brainNodes),
+          },
+          cookieHeaders
+        );
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/brain/convert') {
+        const parsed = await readJsonBody(req);
+        const ideaId = typeof parsed.ideaId === 'string' ? parsed.ideaId.trim() : '';
+        const idea = engine.brainNodes.find((b) => b.id === ideaId && b.status !== 'converted');
+        if (!idea) {
+          return sendJson(res, 404, { error: 'Ideia não encontrada no Segundo Cérebro.' }, cookieHeaders);
+        }
+        idea.status = 'converted';
+        const nextNum =
+          engine.tasks.reduce((max, t) => Math.max(max, Number(String(t.id).replace(/\D/g, '')) || 0), 0) + 1;
+        const task = {
+          id: `t${nextNum}`,
+          titulo: idea.rawInput.slice(0, 120),
+          data: 'esta semana',
+          horario: null,
+          prioridade: 'normal',
+          contexto: inferContexto(idea.rawInput),
+          status: 'pendente',
+        };
+        engine.tasks.push(task);
+        store.saveSession(sid, engine);
+        logEvent('info', 'brain_idea_converted', { session: engine.sessionId, ideaId, taskId: task.id });
+        return sendJson(
+          res,
+          200,
+          {
+            ok: true,
+            task,
+            tasks: engine.tasks,
+            brainNodes: engine.brainNodes,
+            graph: buildRoutineGraph(engine.tasks, engine.brainNodes),
+          },
+          cookieHeaders
+        );
       }
 
       if (req.method === 'POST' && url.pathname === '/api/csat') {
@@ -267,12 +354,23 @@ export function createServer() {
 
       if (req.method === 'POST' && url.pathname === '/api/reset') {
         engine.tasks = createInitialTasks();
+        engine.brainNodes = [];
         engine.auditLogs = [];
         engine.fallbackCount = 0;
         engine.pendingConfirmation = null;
         engine.pendingSlot = null;
         store.resetSession(sid, engine.tasks);
-        return sendJson(res, 200, { ok: true, tasks: engine.tasks }, cookieHeaders);
+        return sendJson(
+          res,
+          200,
+          {
+            ok: true,
+            tasks: engine.tasks,
+            brainNodes: [],
+            graph: buildRoutineGraph(engine.tasks, []),
+          },
+          cookieHeaders
+        );
       }
 
       if (req.method === 'POST' && url.pathname === '/api/chat') {
@@ -314,7 +412,16 @@ export function createServer() {
           latencia_ms: result.audit.latencia_ms,
         });
 
-        return sendJson(res, 200, result, cookieHeaders);
+        return sendJson(
+          res,
+          200,
+          {
+            ...result,
+            brainNodes: engine.brainNodes,
+            graph: buildRoutineGraph(engine.tasks, engine.brainNodes),
+          },
+          cookieHeaders
+        );
       }
 
       // Servir protótipo e assets estáticos (com proteção anti path-traversal)

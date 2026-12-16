@@ -1,9 +1,11 @@
 /**
  * Testes unitários 100% offline do motor OluraEngine usando mock determinístico de fetch
- * Cobre 12 cenários críticos (NLU, Plano B cruzado, RN03, RF05, RF06, RF08, temporal, LGPD, OWASP)
+ * Cobre 15 cenários críticos (NLU, Plano B cruzado, Segundo Cérebro, Grafo, Skills, RN03, LGPD, OWASP)
  */
 import assert from 'node:assert/strict';
 import { OluraEngine, createInitialTasks } from '../app/olura-engine.mjs';
+import { buildRoutineGraph, formatGraphContextPrompt } from '../app/graph-engine.mjs';
+import { matchSkills } from '../app/skills-engine.mjs';
 
 const mockState = {
   groq429: false,
@@ -75,6 +77,14 @@ function classifyMock(userPrompt) {
       entidades: {},
       entropia: 'baixa',
       justificativa_decisao: 'mock: check-out',
+    };
+  }
+  if (/briefing/i.test(userPrompt)) {
+    return {
+      intent: 'gerar_briefing',
+      entidades: {},
+      entropia: /cansado|travado|sobrecarregado/i.test(userPrompt) ? 'alta' : 'baixa',
+      justificativa_decisao: 'mock: gerar briefing',
     };
   }
   return {
@@ -298,7 +308,57 @@ async function run() {
     assert.equal(res.tasks.length, 5);
   });
 
-  console.log(`\n=== TESTES UNITÁRIOS (MOCK): ${passed}/12 PASSARAM ===`);
+  await test('13. Segundo Cérebro captura ideia sem poluir tarefas e conecta no grafo (INSPIRES_TASK)', async () => {
+    const eng = makeEngine();
+    const res = await eng.handleMessage(
+      'Anota ideia: automatizar fechamento mensal do relatório de operações'
+    );
+    assert.equal(res.audit.intent, 'capturar_ideia');
+    assert.equal(res.audit.acao_executada, 'captura_segundo_cerebro');
+    assert.equal(res.tasks.length, 5);
+    assert.equal(res.brainNodes.length, 1);
+
+    const graph = buildRoutineGraph(res.tasks, res.brainNodes);
+    assert.ok(graph.nodes.some((n) => n.kind === 'hub' && n.id === 'hub-foco'));
+    assert.ok(graph.nodes.some((n) => n.kind === 'idea' && n.id === res.brainNodes[0].id));
+    assert.ok(
+      graph.edges.some((e) => e.label === 'INSPIRES_TASK' && e.source === res.brainNodes[0].id)
+    );
+  });
+
+  await test('14. Motor de Skills Modulares detecta gatilhos e registra skills_ativas na auditoria', async () => {
+    const burnoutSkills = matchSkills('Estou travado e cansado com muita coisa hoje');
+    assert.ok(burnoutSkills.some((s) => s.name === 'anti-burnout'));
+
+    const meetingSkills = matchSkills('Preparar pauta da reunião com fornecedor');
+    assert.ok(meetingSkills.some((s) => s.name === 'reuniao-executiva'));
+
+    const eng = makeEngine();
+    const res = await eng.handleMessage('Me dá meu briefing de hoje, estou cansado');
+    assert.equal(res.audit.intent, 'gerar_briefing');
+    assert.ok(Array.isArray(res.audit.skills_ativas));
+    assert.ok(res.audit.skills_ativas.includes('anti-burnout'));
+  });
+
+  await test('15. formatGraphContextPrompt resume conexões e reforça RNF06 sem inventar tarefas', async () => {
+    const tasks = createInitialTasks();
+    const brainNodes = [
+      {
+        id: 'idea-1',
+        label: 'Checklist rápido de alinhamento com fornecedor',
+        rawInput: 'Checklist rápido de alinhamento com fornecedor',
+        tags: ['trabalho'],
+        viabilityScore: 85,
+        status: 'active',
+      },
+    ];
+    const block = formatGraphContextPrompt(tasks, brainNodes);
+    assert.ok(block.includes('=== GRAFO SEMÂNTICO & SEGUNDO CÉREBRO ==='));
+    assert.ok(block.includes('INSPIRES_TASK'));
+    assert.ok(block.includes('RNF06'));
+  });
+
+  console.log(`\n=== TESTES UNITÁRIOS (MOCK): ${passed}/15 PASSARAM ===`);
 }
 
 run().catch((err) => {

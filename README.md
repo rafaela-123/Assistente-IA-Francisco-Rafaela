@@ -64,7 +64,14 @@ Publique a **Olura** em produção gratuita com HTTPS público em 1 minuto usand
 2. Cole as suas duas chaves nas variáveis secretas solicitadas (`GROQ_API_KEY` e `GEMINI_API_KEY`).
 3. Clique em **Apply** — o Render constrói o container endurecido e libera sua URL pública HTTPS (ex.: `https://olura-assistente-ia.onrender.com`) com deploy contínuo a cada push em `main`.
 
+## Arquitetura Cognitiva Avançada (MIAH-inspired)
+
+- **Segundo Cérebro (Ideias Rápidas):** captura de notas/ideias soltas via chat (`anota ideia...`) ou painel lateral (`POST /api/brain`), persistência em `brain_nodes` (SQLite WAL), guarda determinística de PII/LGPD (`RN01`), tags automáticas por contexto e conversão em 1 clique para tarefa acionável (`POST /api/brain/convert`).
+- **Grafo Semântico da Rotina (`app/graph-engine.mjs`):** conecta `Foco Diário` (`hub-foco`), `Top 3 Prioridades`, `Fila Secundária` e ideias do Segundo Cérebro (`TOP_PRIORITY`, `SECONDARY_QUEUE`, `RELATED_TO`, `INSPIRES_TASK`), injetado como contexto no prompt de briefing e exibido em SVG puro interativo (`GET /api/graph`) no modal **Segundo Cérebro & Grafo**.
+- **Medidor de Carga Cognitiva & Pausa Rápida:** indicador `FOCO ATIVO (RN02): X / 3` em tempo real no painel lateral com alerta visual de sobrecarga e botão `⏸` para adiar tarefas para amanhã (`RN03`).
+- **Motor de Skills Modulares (`app/skills-engine.mjs`):** carrega diretrizes de `app/skills/<nome>/SKILL.md` (`anti-burnout`, `reuniao-executiva`, `privacidade-lgpd`), ativa automaticamente por gatilhos semânticos e registra `skills_ativas` nos logs de auditoria e nas pílulas de telemetria.
+
 ## Pipelines CI/CD e Segurança
 
-- **CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** verificação de sintaxe, bloqueio de `.env` versionado, **12 testes unitários mockados** (`npm run test:unit`), **11 testes de segurança OWASP & SQLite** (`CSP`, `X-Frame-Options`, `CSRF`, `413` body limit, `429` rate-limit, `HttpOnly/SameSite=Strict`, anti path-traversal, LGPD, OWASP LLM e validação CSAT), varredura de segredos (**Gitleaks**), scan de imagem (**Trivy**) e smoke test de container endurecido.
+- **CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** verificação de sintaxe, bloqueio de `.env` versionado, **15 testes unitários mockados** (`npm run test:unit`), **12 testes de segurança OWASP & SQLite** (`CSP`, `X-Frame-Options`, `CSRF`, `413` body limit, `429` rate-limit, `HttpOnly/SameSite=Strict`, anti path-traversal, LGPD, OWASP LLM, `/api/brain`, `/api/graph` e validação CSAT), varredura de segredos (**Gitleaks**), scan de imagem (**Trivy**) e smoke test de container endurecido.
 - **CD ([.github/workflows/cd-prod-sim.yml](.github/workflows/cd-prod-sim.yml)):** restrito à branch `main`, executa portão obrigatório de qualidade/segurança (`npm run check:all`), gera imagem de release por SHA, valida container endurecido e aciona o Deploy Hook no Render (`RENDER_DEPLOY_HOOK_URL`, quando configurado).

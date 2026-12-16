@@ -1038,8 +1038,67 @@
     body.dark-mode .metric-card { background: #1B1B23; border-color: #3A3A44; }
     body.dark-mode .metric-value { color: #F7F6F3; }
     body.dark-mode .metric-sub { color: var(--cobalt-light); }
+    .focus-meter-card { margin: 12px 0 14px; padding: 10px 12px; border: 1px solid #D4D2CC; border-radius: 6px; background: #FAF9F6; }
+    .focus-meter-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.03em; color: #141417; }
+    .focus-meter-badge { padding: 2px 6px; border-radius: 4px; background: #E6EEFF; color: #1D4ED8; font-weight: 700; }
+    .focus-meter-badge.overloaded { background: #FFE8DF; color: #C23800; }
+    .focus-meter-track { width: 100%; height: 8px; border-radius: 999px; background: #E5E3DD; overflow: hidden; }
+    .focus-meter-fill { height: 100%; width: 0%; border-radius: 999px; background: #1D4ED8; transition: width 0.25s ease, background-color 0.25s ease; }
+    .focus-meter-fill.warn { background: #B45309; }
+    .focus-meter-fill.full { background: #C23800; }
+    .focus-meter-sub { margin-top: 6px; font-size: 0.75rem; color: #4A4A55; line-height: 1.35; }
+    .brain-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid #E5E3DD; }
+    .brain-input-row { display: flex; gap: 6px; margin: 8px 0 10px; }
+    .brain-input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #C8C5BE; border-radius: 6px; background: #FFFFFF; color: #141417; font-size: 0.82rem; font-family: inherit; }
+    .brain-input:focus { outline: 2px solid #1D4ED8; outline-offset: 1px; }
+    .brain-add-btn { padding: 7px 10px; border: 1px solid #141417; border-radius: 6px; background: #141417; color: #F7F6F3; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .brain-add-btn:hover { background: #1D4ED8; border-color: #1D4ED8; }
+    .brain-feedback { min-height: 1.1em; font-size: 0.74rem; margin-bottom: 6px; color: #B91C1C; }
+    .brain-feedback.ok { color: #047857; }
+    .brain-item { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px dashed #B8B5AE; border-radius: 6px; background: #FAF9F6; margin-bottom: 8px; }
+    .brain-item.converted { opacity: 0.7; border-style: solid; }
+    .brain-item-text { font-size: 0.82rem; color: #141417; line-height: 1.35; word-break: break-word; }
+    .brain-item-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.72rem; color: #4A4A55; }
+    .brain-tags { font-family: 'JetBrains Mono', monospace; color: #1D4ED8; }
+    .brain-convert-btn { padding: 3px 8px; border: 1px solid #1D4ED8; border-radius: 4px; background: #EFF6FF; color: #1D4ED8; font-size: 0.72rem; font-weight: 600; cursor: pointer; }
+    .brain-convert-btn:hover { background: #1D4ED8; color: #FFFFFF; }
+    .pill-skill { background: #ECFDF5; color: #065F46; border: 1px solid #6EE7B7; }
+    .modal-dialog.modal-graph { max-width: 920px; width: min(94vw, 920px); }
+    .graph-stats-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .graph-stat-chip { padding: 4px 10px; border: 1px solid #D4D2CC; border-radius: 999px; font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; background: #FAF9F6; color: #141417; }
+    .graph-svg-wrap { width: 100%; border: 1px solid #D4D2CC; border-radius: 8px; background: #FAF9F6; overflow: auto; }
+    .graph-svg { display: block; width: 100%; height: auto; min-height: 380px; }
+    .graph-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 0.78rem; color: #3F3F46; }
+    .graph-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .graph-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    body.dark-mode .focus-meter-card { background: #1B1B23; border-color: #3A3A44; }
+    body.dark-mode .focus-meter-top { color: #F7F6F3; }
+    body.dark-mode .focus-meter-badge { background: #1E3A8A; color: #DBEAFE; }
+    body.dark-mode .focus-meter-badge.overloaded { background: #7C2D12; color: #FFEDD5; }
+    body.dark-mode .focus-meter-track { background: #2D2D38; }
+    body.dark-mode .focus-meter-fill { background: #60A5FA; }
+    body.dark-mode .focus-meter-fill.warn { background: #F59E0B; }
+    body.dark-mode .focus-meter-fill.full { background: #FB923C; }
+    body.dark-mode .focus-meter-sub { color: #B8B8C2; }
+    body.dark-mode .brain-box { border-top-color: #2A2A32; }
+    body.dark-mode .brain-input { background: #14141A; color: #F7F6F3; border-color: #3A3A44; }
+    body.dark-mode .brain-add-btn { background: #F7F6F3; color: #0A0A0D; border-color: #F7F6F3; }
+    body.dark-mode .brain-add-btn:hover { background: var(--cobalt-light); border-color: var(--cobalt-light); color: #0A0A0D; }
+    body.dark-mode .brain-feedback { color: #FCA5A5; }
+    body.dark-mode .brain-feedback.ok { color: #6EE7B7; }
+    body.dark-mode .brain-item { background: #1B1B23; border-color: #4A4A58; }
+    body.dark-mode .brain-item-text { color: #F7F6F3; }
+    body.dark-mode .brain-item-foot { color: #B8B8C2; }
+    body.dark-mode .brain-tags { color: #93C5FD; }
+    body.dark-mode .brain-convert-btn { background: #1E293B; color: #93C5FD; border-color: #60A5FA; }
+    body.dark-mode .brain-convert-btn:hover { background: #60A5FA; color: #0A0A0D; }
+    body.dark-mode .pill-skill { background: #064E3B; color: #A7F3D0; border-color: #10B981; }
+    body.dark-mode .graph-stat-chip { background: #1B1B23; border-color: #3A3A44; color: #F7F6F3; }
+    body.dark-mode .graph-svg-wrap { background: #111117; border-color: #3A3A44; }
+    body.dark-mode .graph-legend { color: #D4D4D8; }
     @media (max-width: 600px) {
       .metrics-grid { grid-template-columns: 1fr; }
+      .brain-input-row { flex-direction: column; }
     }
 
     .composer-hint {
@@ -1105,6 +1164,7 @@
         </div>
       </div>
       <div class="header-actions">
+        <button class="btn-secondary" onclick="openBrainGraphModal()">Segundo Cérebro &amp; Grafo</button>
         <button class="btn-secondary" onclick="openMetricsModal()">Métricas</button>
         <button class="btn-secondary" id="auditToggle" onclick="toggleAudit()">Auditoria: ON</button>
         <button class="btn-secondary" id="themeToggle" onclick="toggleTheme()">Tema: Claro</button>
@@ -1169,6 +1229,17 @@
           <span class="sidebar-count" id="sidebarCount">0 pendentes</span>
         </div>
 
+        <div class="focus-meter-card" aria-label="Medidor de carga cognitiva">
+          <div class="focus-meter-top">
+            <span>FOCO ATIVO (RN02)</span>
+            <span class="focus-meter-badge" id="focusMeterBadge">0 / 3</span>
+          </div>
+          <div class="focus-meter-track">
+            <div class="focus-meter-fill" id="focusMeterFill"></div>
+          </div>
+          <div class="focus-meter-sub" id="focusMeterSub">Carga cognitiva equilibrada.</div>
+        </div>
+
         <div class="sidebar-section-label">Top 3 Prioridades</div>
         <ul class="task-list" id="top3SidebarList"></ul>
 
@@ -1177,6 +1248,24 @@
 
         <div class="sidebar-section-label">Concluídas</div>
         <ul class="task-list" id="doneSidebarList"></ul>
+
+        <div class="brain-box" aria-label="Segundo Cérebro de ideias rápidas">
+          <div class="sidebar-section-label" style="margin-top:0;">Segundo Cérebro (Ideias)</div>
+          <div class="brain-input-row">
+            <input
+              type="text"
+              id="brainQuickInput"
+              class="brain-input"
+              maxlength="500"
+              placeholder="Capturar ideia solta..."
+              aria-label="Capturar ideia no Segundo Cérebro"
+              onkeydown="if(event.key==='Enter'){ event.preventDefault(); submitQuickBrainIdea(); }"
+            />
+            <button type="button" class="brain-add-btn" onclick="submitQuickBrainIdea()">+ Ideia</button>
+          </div>
+          <div class="brain-feedback" id="brainFeedback" role="status" aria-live="polite"></div>
+          <div id="brainSidebarList"></div>
+        </div>
       </aside>
     </div>
   </div>
@@ -1192,6 +1281,27 @@
         <button class="btn-secondary" id="closeMetricsBtn" onclick="closeMetricsModal()" aria-label="Fechar métricas">✕</button>
       </div>
       <div id="metricsBody" class="metrics-grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal Neo-Swiss do Segundo Cérebro & Grafo Semântico da Rotina -->
+  <div id="brainGraphModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="brainGraphModalTitle" hidden onclick="if(event.target===this) closeBrainGraphModal()">
+    <div class="modal-dialog modal-graph">
+      <div class="modal-header">
+        <div>
+          <div class="kicker-mono">GRAFO SEMÂNTICO DA ROTINA · SEGUNDO CÉREBRO</div>
+          <h2 id="brainGraphModalTitle" class="alert-title" style="margin:4px 0 0;">Mapa Cognitivo da Olura</h2>
+        </div>
+        <button class="btn-secondary" id="closeBrainGraphBtn" onclick="closeBrainGraphModal()" aria-label="Fechar grafo semântico">✕</button>
+      </div>
+      <div id="graphStatsBar" class="graph-stats-bar"></div>
+      <div id="graphSvgWrap" class="graph-svg-wrap"></div>
+      <div class="graph-legend">
+        <span class="graph-legend-item"><span class="graph-dot" style="background:#141417;"></span>Foco Diário</span>
+        <span class="graph-legend-item"><span class="graph-dot" style="background:#1D4ED8;"></span>Top 3 Prioridades</span>
+        <span class="graph-legend-item"><span class="graph-dot" style="background:#64748B;"></span>Fila Secundária</span>
+        <span class="graph-legend-item"><span class="graph-dot" style="background:#047857;"></span>Ideia (Segundo Cérebro)</span>
+      </div>
     </div>
   </div>
 
@@ -1220,7 +1330,10 @@
       return 2;
     }
 
-    function renderTasksSidebar(tasks) {
+    let latestBrainNodes = [];
+    let latestRoutineGraph = null;
+
+    function renderTasksSidebar(tasks, brainNodes) {
       const list = Array.isArray(tasks) ? tasks : [];
       const pendentes = list
         .filter(t => t.status !== 'concluida')
@@ -1233,6 +1346,34 @@
       const countEl = document.getElementById('sidebarCount');
       if (countEl) {
         countEl.textContent = pendentes.length + ' pendentes · ' + concluidas.length + ' feitas';
+      }
+
+      const focusCount = Math.min(top3.length, 3);
+      const focusPct = Math.round((focusCount / 3) * 100);
+      const badgeEl = document.getElementById('focusMeterBadge');
+      const fillEl = document.getElementById('focusMeterFill');
+      const subEl = document.getElementById('focusMeterSub');
+      if (badgeEl) {
+        badgeEl.textContent = focusCount + ' / 3';
+        badgeEl.classList.toggle('overloaded', pendentes.length > 3);
+      }
+      if (fillEl) {
+        fillEl.style.width = focusPct + '%';
+        fillEl.className = 'focus-meter-fill' + (pendentes.length > 5 ? ' full' : pendentes.length > 3 ? ' warn' : '');
+      }
+      if (subEl) {
+        if (pendentes.length > 5) {
+          subEl.textContent = 'Sobrecarga detectada (' + pendentes.length + ' pendentes). Use ⏸ para remarcar.';
+        } else if (pendentes.length > 3) {
+          subEl.textContent = 'Foco cheio · ' + fila.length + ' na fila secundária (RN02).';
+        } else {
+          subEl.textContent = 'Carga cognitiva equilibrada (' + pendentes.length + ' pendentes).';
+        }
+      }
+
+      if (Array.isArray(brainNodes)) {
+        latestBrainNodes = brainNodes;
+        renderBrainSidebar(latestBrainNodes);
       }
 
       const buildList = (ulId, items, emptyText, isDone) => {
@@ -1282,6 +1423,12 @@
             doneBtn.textContent = '✓';
             doneBtn.onclick = () => sendLiveMessage('Já terminei ' + t.titulo + ', marca como feito');
 
+            const pauseBtn = document.createElement('button');
+            pauseBtn.className = 'task-mini-btn';
+            pauseBtn.title = 'Pausar / remarcar para amanhã (RN03)';
+            pauseBtn.textContent = '⏸';
+            pauseBtn.onclick = () => sendLiveMessage('Remarca ' + t.titulo + ' para amanhã');
+
             const delBtn = document.createElement('button');
             delBtn.className = 'task-mini-btn danger';
             delBtn.title = 'Solicitar exclusão (RN03)';
@@ -1289,6 +1436,7 @@
             delBtn.onclick = () => sendLiveMessage('Exclui ' + t.titulo);
 
             acts.appendChild(doneBtn);
+            acts.appendChild(pauseBtn);
             acts.appendChild(delBtn);
             meta.appendChild(acts);
           }
@@ -1303,31 +1451,164 @@
       buildList('doneSidebarList', concluidas, 'Nenhuma tarefa concluída ainda.', true);
     }
 
+    function setBrainFeedback(msg, isOk) {
+      const el = document.getElementById('brainFeedback');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.classList.toggle('ok', Boolean(isOk));
+    }
+
+    function renderBrainSidebar(brainNodes) {
+      const box = document.getElementById('brainSidebarList');
+      if (!box) return;
+      box.textContent = '';
+
+      const all = Array.isArray(brainNodes) ? brainNodes : [];
+      const active = all.filter(b => b.status !== 'converted');
+      const converted = all.filter(b => b.status === 'converted');
+      const ordered = [...active, ...converted.slice(-2)];
+
+      if (ordered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'task-empty';
+        empty.textContent = 'Nenhuma ideia capturada ainda.';
+        box.appendChild(empty);
+        return;
+      }
+
+      ordered.forEach((idea) => {
+        const card = document.createElement('div');
+        card.className = 'brain-item' + (idea.status === 'converted' ? ' converted' : '');
+
+        const txt = document.createElement('div');
+        txt.className = 'brain-item-text';
+        txt.textContent = idea.label || idea.rawInput || '';
+        card.appendChild(txt);
+
+        const foot = document.createElement('div');
+        foot.className = 'brain-item-foot';
+
+        const tags = document.createElement('span');
+        tags.className = 'brain-tags';
+        const tagList = Array.isArray(idea.tags) && idea.tags.length > 0 ? idea.tags.map(t => '#' + t).join(' ') : '#ideia';
+        tags.textContent = tagList + ' · ' + Number(idea.viabilityScore ?? 80) + '%';
+        foot.appendChild(tags);
+
+        if (idea.status === 'converted') {
+          const doneTag = document.createElement('span');
+          doneTag.textContent = '✓ Virou tarefa';
+          foot.appendChild(doneTag);
+        } else {
+          const convBtn = document.createElement('button');
+          convBtn.type = 'button';
+          convBtn.className = 'brain-convert-btn';
+          convBtn.title = 'Converter ideia em tarefa executável';
+          convBtn.textContent = '+ Tarefa';
+          convBtn.onclick = () => convertBrainIdea(idea.id);
+          foot.appendChild(convBtn);
+        }
+
+        card.appendChild(foot);
+        box.appendChild(card);
+      });
+    }
+
+    async function submitQuickBrainIdea() {
+      const input = document.getElementById('brainQuickInput');
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) {
+        setBrainFeedback('Digite uma ideia curta antes de salvar.', false);
+        return;
+      }
+      if (window.location.protocol === 'file:') {
+        setBrainFeedback('Modo estático: inicie o servidor para salvar no Segundo Cérebro.', false);
+        return;
+      }
+      setBrainFeedback('Salvando ideia...', true);
+      try {
+        const res = await fetch('/api/brain', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setBrainFeedback(data.error || 'Não foi possível salvar a ideia.', false);
+          return;
+        }
+        input.value = '';
+        if (Array.isArray(data.brainNodes)) latestBrainNodes = data.brainNodes;
+        if (data.graph) latestRoutineGraph = data.graph;
+        renderBrainSidebar(latestBrainNodes);
+        const graphModal = document.getElementById('brainGraphModal');
+        if (graphModal && !graphModal.hidden && data.graph) {
+          renderRoutineGraphSvg(data.graph);
+        }
+        setBrainFeedback('Ideia salva no Segundo Cérebro!', true);
+      } catch {
+        setBrainFeedback('Falha de rede ao salvar ideia.', false);
+      }
+    }
+
+    async function convertBrainIdea(ideaId) {
+      if (!ideaId || window.location.protocol === 'file:') return;
+      try {
+        const res = await fetch('/api/brain/convert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ideaId })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setBrainFeedback(data.error || 'Erro ao converter ideia.', false);
+          return;
+        }
+        if (Array.isArray(data.brainNodes)) latestBrainNodes = data.brainNodes;
+        if (data.graph) latestRoutineGraph = data.graph;
+        renderTasksSidebar(data.tasks || [], latestBrainNodes);
+        const graphModal = document.getElementById('brainGraphModal');
+        if (graphModal && !graphModal.hidden && data.graph) {
+          renderRoutineGraphSvg(data.graph);
+        }
+        setBrainFeedback('Ideia convertida em tarefa ativa!', true);
+      } catch {
+        setBrainFeedback('Falha de rede ao converter ideia.', false);
+      }
+    }
+
     async function loadInitialState() {
       if (window.location.protocol === 'file:') {
-        renderTasksSidebar([]);
+        renderTasksSidebar([], []);
         return;
       }
       try {
         const res = await fetch('/api/state');
         if (res.ok) {
           const data = await res.json();
-          renderTasksSidebar(data.tasks || []);
+          latestBrainNodes = Array.isArray(data.brainNodes) ? data.brainNodes : [];
+          latestRoutineGraph = data.graph || null;
+          renderTasksSidebar(data.tasks || [], latestBrainNodes);
         }
       } catch {
-        renderTasksSidebar([]);
+        renderTasksSidebar([], []);
       }
     }
 
     async function resetSession() {
       const container = document.getElementById('liveMessages');
-      if (container) container.innerHTML = '';
+      if (container) container.textContent = '';
+      setBrainFeedback('', false);
+      latestBrainNodes = [];
+      latestRoutineGraph = null;
       if (window.location.protocol !== 'file:') {
         try {
           const res = await fetch('/api/reset', { method: 'POST' });
           if (res.ok) {
             const data = await res.json();
-            renderTasksSidebar(data.tasks || []);
+            latestBrainNodes = Array.isArray(data.brainNodes) ? data.brainNodes : [];
+            latestRoutineGraph = data.graph || null;
+            renderTasksSidebar(data.tasks || [], latestBrainNodes);
           }
         } catch {}
       }
@@ -1472,6 +1753,14 @@
             : 'pill-cobalt');
         pill.textContent = '● ' + String(audit.provedor || 'SISTEMA').toUpperCase() + ' · ' + (audit.latencia_ms ?? 0) + 'MS';
         strip.appendChild(pill);
+        if (Array.isArray(audit.skills_ativas) && audit.skills_ativas.length > 0) {
+          audit.skills_ativas.forEach((skillName) => {
+            const sp = document.createElement('span');
+            sp.className = 'pill pill-skill';
+            sp.textContent = '⚡ SKILL: ' + String(skillName).toUpperCase();
+            strip.appendChild(sp);
+          });
+        }
         stack.appendChild(strip);
       }
 
@@ -1573,7 +1862,15 @@
           appendLiveBubble('ai', data.error || 'Erro ao processar sua mensagem.');
         } else {
           appendLiveBubble('ai', data.reply, data.audit);
-          if (Array.isArray(data.tasks)) renderTasksSidebar(data.tasks);
+          if (Array.isArray(data.brainNodes)) latestBrainNodes = data.brainNodes;
+          if (data.graph) latestRoutineGraph = data.graph;
+          if (Array.isArray(data.tasks) || Array.isArray(data.brainNodes)) {
+            renderTasksSidebar(data.tasks || [], latestBrainNodes);
+          }
+          const graphModal = document.getElementById('brainGraphModal');
+          if (graphModal && !graphModal.hidden && data.graph) {
+            renderRoutineGraphSvg(data.graph);
+          }
         }
       } catch {
         hideTypingIndicator();
@@ -1648,8 +1945,246 @@
       if (modal) modal.hidden = true;
     }
 
+    function truncateGraphLabel(text, maxLen) {
+      const clean = String(text || '').trim();
+      return clean.length > maxLen ? clean.slice(0, maxLen - 1) + '…' : clean;
+    }
+
+    function renderRoutineGraphSvg(graph) {
+      const statsBar = document.getElementById('graphStatsBar');
+      const wrap = document.getElementById('graphSvgWrap');
+      if (!wrap) return;
+
+      const nodes = Array.isArray(graph?.nodes) ? graph.nodes : [];
+      const edges = Array.isArray(graph?.edges) ? graph.edges : [];
+      const stats = graph?.stats || {};
+
+      if (statsBar) {
+        statsBar.textContent = '';
+        const chips = [
+          'Nós: ' + (stats.totalNodes ?? nodes.length),
+          'Conexões: ' + (stats.totalEdges ?? edges.length),
+          'Foco (Top 3): ' + (stats.activeFocusCount ?? 0) + ' / 3',
+          'Fila: ' + (stats.queueCount ?? 0),
+          'Ideias: ' + (stats.ideasCount ?? 0),
+        ];
+        chips.forEach((label) => {
+          const chip = document.createElement('span');
+          chip.className = 'graph-stat-chip';
+          chip.textContent = label;
+          statsBar.appendChild(chip);
+        });
+      }
+
+      wrap.textContent = '';
+      if (nodes.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'task-empty';
+        empty.style.padding = '24px';
+        empty.textContent = 'Nenhum nó disponível no grafo ainda.';
+        wrap.appendChild(empty);
+        return;
+      }
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 860 460');
+      svg.setAttribute('class', 'graph-svg');
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', 'Grafo semântico conectando Foco Diário, tarefas e ideias do Segundo Cérebro');
+
+      const positions = new Map();
+      const hub = nodes.find((n) => n.kind === 'hub');
+      const top3 = nodes.filter((n) => n.kind === 'top3');
+      const ideas = nodes.filter((n) => n.kind === 'idea');
+      const queue = nodes.filter((n) => n.kind === 'queue');
+      const done = nodes.filter((n) => n.kind === 'done');
+
+      if (hub) positions.set(hub.id, { x: 430, y: 215, w: 142, h: 38 });
+      top3.forEach((n, idx) => {
+        const x = Math.round(((idx + 1) * 860) / (top3.length + 1));
+        positions.set(n.id, { x, y: 64, w: 162, h: 36 });
+      });
+      ideas.forEach((n, idx) => {
+        const col = Math.floor(idx / 5);
+        const row = idx % 5;
+        positions.set(n.id, { x: 140 + col * 110, y: 145 + row * 56, w: 162, h: 34 });
+      });
+      queue.forEach((n, idx) => {
+        const col = Math.floor(idx / 5);
+        const row = idx % 5;
+        positions.set(n.id, { x: 720 - col * 110, y: 145 + row * 56, w: 162, h: 34 });
+      });
+      done.slice(0, 4).forEach((n, idx, arr) => {
+        const span = 380;
+        const start = 430 - span / 2;
+        const x = arr.length === 1 ? 430 : Math.round(start + (idx * span) / (arr.length - 1));
+        positions.set(n.id, { x, y: 416, w: 132, h: 30 });
+      });
+      done.slice(4).forEach((n) => {
+        positions.set(n.id, { x: 430, y: 416, w: 132, h: 30 });
+      });
+
+      const nodeStyle = (kind) => {
+        if (kind === 'hub') return { fill: '#141417', stroke: '#94A3B8', text: '#F7F6F3', dash: null };
+        if (kind === 'top3') return { fill: '#1D4ED8', stroke: '#93C5FD', text: '#FFFFFF', dash: null };
+        if (kind === 'idea') return { fill: '#065F46', stroke: '#34D399', text: '#ECFDF5', dash: '4 3' };
+        if (kind === 'done') return { fill: '#4B5563', stroke: '#9CA3AF', text: '#F9FAFB', dash: null };
+        return { fill: '#334155', stroke: '#94A3B8', text: '#F8FAFC', dash: null };
+      };
+
+      const edgeGroup = document.createElementNS(SVG_NS, 'g');
+      const nodeGroup = document.createElementNS(SVG_NS, 'g');
+      svg.appendChild(edgeGroup);
+      svg.appendChild(nodeGroup);
+
+      edges.forEach((edge) => {
+        const src = positions.get(edge.source);
+        const tgt = positions.get(edge.target);
+        if (!src || !tgt) return;
+
+        const isSemantic = edge.label === 'RELATED_TO' || edge.label === 'INSPIRES_TASK';
+        const strokeColor =
+          edge.label === 'INSPIRES_TASK'
+            ? '#10B981'
+            : edge.label === 'RELATED_TO'
+              ? '#D97706'
+              : edge.label === 'TOP_PRIORITY'
+                ? '#2563EB'
+                : '#64748B';
+
+        const path = document.createElementNS(SVG_NS, 'path');
+        const sameRowWide = Math.abs(src.y - tgt.y) < 12 && Math.abs(src.x - tgt.x) > 190;
+        const midX = (src.x + tgt.x) / 2;
+        const midY = sameRowWide ? (src.y + tgt.y) / 2 + 38 : (src.y + tgt.y) / 2;
+        const d = sameRowWide
+          ? `M ${src.x} ${src.y} Q ${midX} ${midY} ${tgt.x} ${tgt.y}`
+          : `M ${src.x} ${src.y} L ${tgt.x} ${tgt.y}`;
+
+        path.setAttribute('d', d);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', strokeColor);
+        path.setAttribute('stroke-width', edge.label === 'TOP_PRIORITY' || edge.label === 'INSPIRES_TASK' ? '2.2' : '1.5');
+        path.setAttribute('stroke-opacity', isSemantic ? '0.95' : '0.65');
+        if (isSemantic) path.setAttribute('stroke-dasharray', edge.label === 'INSPIRES_TASK' ? '6 4' : '4 3');
+        edgeGroup.appendChild(path);
+
+        if (isSemantic) {
+          const lx = midX;
+          const ly = sameRowWide ? (src.y + tgt.y) / 2 + 19 : midY;
+          const tagText = edge.label === 'INSPIRES_TASK' ? 'INSPIRA' : 'RELACIONA';
+          const pillW = tagText.length * 6.2 + 10;
+          const badge = document.createElementNS(SVG_NS, 'rect');
+          badge.setAttribute('x', String(lx - pillW / 2));
+          badge.setAttribute('y', String(ly - 9));
+          badge.setAttribute('width', String(pillW));
+          badge.setAttribute('height', '16');
+          badge.setAttribute('rx', '4');
+          badge.setAttribute('fill', '#0F172A');
+          badge.setAttribute('stroke', strokeColor);
+          badge.setAttribute('stroke-width', '1');
+          edgeGroup.appendChild(badge);
+
+          const txt = document.createElementNS(SVG_NS, 'text');
+          txt.setAttribute('x', String(lx));
+          txt.setAttribute('y', String(ly + 2.5));
+          txt.setAttribute('text-anchor', 'middle');
+          txt.setAttribute('fill', '#F8FAFC');
+          txt.setAttribute('font-size', '9');
+          txt.setAttribute('font-family', 'JetBrains Mono, monospace');
+          txt.textContent = tagText;
+          edgeGroup.appendChild(txt);
+        }
+      });
+
+      nodes.forEach((node) => {
+        const pos = positions.get(node.id);
+        if (!pos) return;
+        const st = nodeStyle(node.kind);
+
+        const g = document.createElementNS(SVG_NS, 'g');
+        const title = document.createElementNS(SVG_NS, 'title');
+        const details = [node.label];
+        if (node.prioridade) details.push('Prioridade: ' + node.prioridade);
+        if (node.contexto) details.push('Contexto: ' + node.contexto);
+        if (Array.isArray(node.tags) && node.tags.length > 0) details.push('Tags: #' + node.tags.join(' #'));
+        title.textContent = details.join(' | ');
+        g.appendChild(title);
+
+        const rect = document.createElementNS(SVG_NS, 'rect');
+        rect.setAttribute('x', String(pos.x - pos.w / 2));
+        rect.setAttribute('y', String(pos.y - pos.h / 2));
+        rect.setAttribute('width', String(pos.w));
+        rect.setAttribute('height', String(pos.h));
+        rect.setAttribute('rx', node.kind === 'hub' ? '18' : '8');
+        rect.setAttribute('fill', st.fill);
+        rect.setAttribute('stroke', st.stroke);
+        rect.setAttribute('stroke-width', node.kind === 'hub' ? '2.4' : '1.5');
+        if (st.dash) rect.setAttribute('stroke-dasharray', st.dash);
+        g.appendChild(rect);
+
+        const labelEl = document.createElementNS(SVG_NS, 'text');
+        labelEl.setAttribute('x', String(pos.x));
+        labelEl.setAttribute('y', String(pos.y + 4));
+        labelEl.setAttribute('text-anchor', 'middle');
+        labelEl.setAttribute('fill', st.text);
+        labelEl.setAttribute('font-size', node.kind === 'hub' ? '12.5' : '11');
+        labelEl.setAttribute('font-weight', node.kind === 'hub' || node.kind === 'top3' ? '700' : '600');
+        labelEl.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+        labelEl.textContent = truncateGraphLabel(node.label, node.kind === 'done' ? 18 : 22);
+        g.appendChild(labelEl);
+
+        nodeGroup.appendChild(g);
+      });
+
+      wrap.appendChild(svg);
+    }
+
+    async function openBrainGraphModal() {
+      const modal = document.getElementById('brainGraphModal');
+      if (!modal) return;
+      modal.hidden = false;
+
+      if (window.location.protocol === 'file:') {
+        renderRoutineGraphSvg({
+          nodes: [{ id: 'hub-foco', label: 'Foco Diário', kind: 'hub' }],
+          edges: [],
+          stats: { totalNodes: 1, totalEdges: 0, activeFocusCount: 0, queueCount: 0, ideasCount: 0 },
+        });
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/graph');
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.brainNodes)) {
+            latestBrainNodes = data.brainNodes;
+            renderBrainSidebar(latestBrainNodes);
+          }
+          if (data.graph) {
+            latestRoutineGraph = data.graph;
+            renderRoutineGraphSvg(data.graph);
+          }
+          return;
+        }
+      } catch {}
+
+      if (latestRoutineGraph) {
+        renderRoutineGraphSvg(latestRoutineGraph);
+      }
+    }
+
+    function closeBrainGraphModal() {
+      const modal = document.getElementById('brainGraphModal');
+      if (modal) modal.hidden = true;
+    }
+
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeMetricsModal();
+      if (e.key === 'Escape') {
+        closeMetricsModal();
+        closeBrainGraphModal();
+      }
     });
 
     function handleComposerSend() {

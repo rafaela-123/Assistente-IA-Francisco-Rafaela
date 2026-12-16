@@ -189,7 +189,57 @@ async function run() {
       assert.equal(metrics.global.csat_count, 1);
     });
 
-    console.log(`\n=== SEGURANÇA & SMOKE TEST: ${passed}/11 PASSARAM ===`);
+    await check('12. Segundo Cérebro bloqueia CPF (LGPD), salva ideia, expõe grafo e converte em tarefa', async () => {
+      const lgpdRes = await fetch(`${BASE}/api/brain`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: BASE },
+        body: JSON.stringify({ text: 'Anotar CPF 123.456.789-00 do cliente' }),
+      });
+      assert.equal(lgpdRes.status, 400);
+
+      const okRes = await fetch(`${BASE}/api/brain`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: BASE },
+        body: JSON.stringify({ text: 'Automatizar envio do relatório mensal de operações' }),
+      });
+      assert.equal(okRes.status, 201);
+      const cookie = okRes.headers.get('set-cookie')?.split(';')[0] || '';
+      const okData = await okRes.json();
+      assert.equal(okData.ok, true);
+      assert.ok(okData.node?.id);
+      assert.equal(okData.brainNodes.length, 1);
+
+      const graphRes = await fetch(`${BASE}/api/graph`, {
+        headers: cookie ? { Cookie: cookie } : {},
+      });
+      assert.equal(graphRes.status, 200);
+      const graphData = await graphRes.json();
+      assert.ok(graphData.graph.nodes.some((n) => n.kind === 'hub'));
+      assert.ok(graphData.graph.nodes.some((n) => n.kind === 'idea' && n.id === okData.node.id));
+      assert.ok(
+        graphData.graph.edges.some((e) => e.label === 'INSPIRES_TASK' && e.source === okData.node.id)
+      );
+
+      const convRes = await fetch(`${BASE}/api/brain/convert`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: BASE,
+          ...(cookie ? { Cookie: cookie } : {}),
+        },
+        body: JSON.stringify({ ideaId: okData.node.id }),
+      });
+      assert.equal(convRes.status, 200);
+      const convData = await convRes.json();
+      assert.equal(convData.ok, true);
+      assert.equal(
+        convData.brainNodes.find((b) => b.id === okData.node.id)?.status,
+        'converted'
+      );
+      assert.ok(convData.tasks.some((t) => t.id === convData.task?.id));
+    });
+
+    console.log(`\n=== SEGURANÇA & SMOKE TEST: ${passed}/12 PASSARAM ===`);
   } finally {
     await new Promise((resolve) => {
       child.once('exit', resolve);

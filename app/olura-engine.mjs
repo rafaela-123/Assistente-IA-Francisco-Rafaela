@@ -2,6 +2,8 @@
  * Motor Híbrido Dual-API da Olura (Regras Determinísticas + Groq + Google Gemini + Auditoria)
  * Conformidade: docs/03-persona.md, docs/04-fluxos.md, docs/07-integracoes.md, docs/09-testes.md
  */
+import { matchSkills, formatSkillsPrompt } from './skills-engine.mjs';
+import { buildRoutineGraph, formatGraphContextPrompt } from './graph-engine.mjs';
 
 const SYSTEM_PERSONA = `Você é a Olura, uma assistente de IA pessoal focada em briefings diários e organização de rotina.
 Fale sempre em português claro, com tom calmo, respeitoso, acolhedor e objetivo.
@@ -74,7 +76,7 @@ function getManausNowContext() {
   }).format(new Date());
 }
 
-function inferContexto(text) {
+export function inferContexto(text) {
   return /(m[eé]dico|consulta|dentista|academia|fam[ií]lia|mercado|farm[aá]cia|pessoal|casa|filh[oa]|anivers[aá]rio)/i.test(
     String(text || '')
   )
@@ -247,10 +249,33 @@ export class OluraEngine {
     this.geminiModel = config.geminiModel || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
     this.sessionId = config.sessionId || 'sessao-olura-01';
     this.tasks = config.initialTasks ? structuredClone(config.initialTasks) : createInitialTasks();
+    this.brainNodes = Array.isArray(config.brainNodes) ? structuredClone(config.brainNodes) : [];
     this.auditLogs = [];
     this.fallbackCount = 0;
     this.pendingConfirmation = null;
     this.pendingSlot = config.pendingSlot || null;
+  }
+
+  addBrainIdea(rawText, tags = []) {
+    const clean = String(rawText || '').trim();
+    const id = `idea-${this.brainNodes.length + 1}-${Date.now().toString(36).slice(-4)}`;
+    const label = clean.length > 44 ? `${clean.slice(0, 44)}...` : clean;
+    const viabilityScore = /\b(automatiz|cria|desenvolv|lanc|implant|melhor|otimiz|organiz)\w*/i.test(clean) ? 85 : 75;
+    const baseTag = inferContexto(clean);
+    const cleanTags = [baseTag, ...tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean)];
+    const uniqueTags = [...new Set(cleanTags)].slice(0, 5);
+
+    const node = {
+      id,
+      label,
+      rawInput: clean,
+      tags: uniqueTags,
+      viabilityScore,
+      status: 'captured',
+      createdAt: nowIso(),
+    };
+    this.brainNodes.push(node);
+    return node;
   }
 
   recordAudit(entry) {
@@ -319,6 +344,11 @@ Regras:
   }
 
   async synthesizeBriefing({ tasks, entropia, userMessage, simulateGeminiError = false }) {
+    const matchedSkills = matchSkills(userMessage, tasks);
+    const skillsBlock = formatSkillsPrompt(matchedSkills);
+    const graphBlock = formatGraphContextPrompt(tasks, this.brainNodes);
+    const skillsAtivas = matchedSkills.map((s) => s.name);
+
     const taskListText = tasks
       .filter((t) => t.status !== 'concluida')
       .map((t, idx) => `${idx + 1}. ${t.titulo} | data: ${t.data || 'sem data'} | horário: ${t.horario || 'sem horário'} | prioridade: ${t.prioridade || 'normal'} | contexto: ${t.contexto || 'trabalho'}`)
@@ -332,7 +362,7 @@ ${taskListText}
 
 Instruções:
 - Se entropia = baixa: entregue o briefing de hoje em até 120 palavras, com Compromissos com horário, Top 3 prioridades numeradas, menção breve à fila secundária (se houver mais de 3 itens) e pergunta final objetiva.
-- Se entropia = alta: organize as demandas informadas em tópicos e etapas claras, destacando o Top 3 prioridades e próximos passos práticos.`;
+- Se entropia = alta: organize as demandas informadas em tópicos e etapas claras, destacando o Top 3 prioridades e próximos passos práticos.${skillsBlock}${graphBlock}`;
 
     const startTotal = Date.now();
     try {
@@ -357,6 +387,7 @@ Instruções:
         modelo: gem.model,
         latencia_ms: gem.latencyMs,
         status: 'ok',
+        skills_ativas: skillsAtivas,
         justificativa: 'Síntese de briefing e priorização Top 3 gerada pelo Gemini com base exclusiva na agenda real.',
       };
     } catch (err) {
@@ -376,6 +407,7 @@ Instruções:
         modelo: fb.model,
         latencia_ms: Date.now() - startTotal,
         status: 'fallback',
+        skills_ativas: skillsAtivas,
         justificativa: `Plano B acionado após falha/timeout no Gemini (${err.status || err.message}). Groq assumiu a síntese.`,
       };
     }
@@ -687,6 +719,32 @@ Instruções:
       if (text === '4') return this.handleMessage('Quero falar com uma pessoa', options);
     }
 
+    // 4.4 Captura explícita para o Segundo Cérebro (BrainGraphEngine)
+    const brainMatch =
+      text.match(
+        /^(?:ideia|nota|segundo\s+c[eé]rebro|(?:anota|anotar|guarda|guardar|salva|salvar|captura|capturar)\s+(?:uma\s+|essa\s+)?(?:ideia|nota))\s*[:\-]?\s*(.+)$/i
+      ) ||
+      text.match(/^(?:anota|anotar|guarda|guardar|salva|salvar)\s+no\s+segundo\s+c[eé]rebro\s*[:\-]?\s*(.+)$/i);
+    if (brainMatch && brainMatch[1]) {
+      this.fallbackCount = 0;
+      const node = this.addBrainIdea(brainMatch[1]);
+      const graph = buildRoutineGraph(this.tasks, this.brainNodes);
+      const links = graph.edges.filter((e) => e.source === node.id || e.target === node.id).length;
+      const linkMsg = links > 0 ? ` Encontrei **${links} conexão(ões) semântica(s)** com sua agenda.` : '';
+      const reply = `💡 Salvo no seu **Segundo Cérebro**: **"${node.label}"** (tags: ${node.tags.join(', ')}).${linkMsg} Você pode converter essa ideia em tarefa quando quiser.`;
+      const audit = this.recordAudit({
+        intent: 'capturar_ideia',
+        provedor: 'regra_fixa',
+        modelo: 'deterministic-guard',
+        latencia_ms: Date.now() - startTurn,
+        status: 'ok',
+        acao_executada: 'captura_segundo_cerebro',
+        skills_ativas: [],
+        justificativa_decisao: 'Ideia capturada no Segundo Cérebro sem sobrecarregar o Top 3 imediato.',
+      });
+      return { reply, audit, tasks: this.tasks, brainNodes: this.brainNodes };
+    }
+
     // 4.5 Fast-path determinístico (economiza cota 10 RPM e reduz latência)
     const lower = text.toLowerCase();
     const pendentesAtuais = this.tasks.filter((t) => t.status !== 'concluida');
@@ -702,6 +760,7 @@ Instruções:
         latencia_ms: Date.now() - startTurn,
         status: 'ok',
         acao_executada: 'aviso_agenda_vazia_rnf06',
+        skills_ativas: [],
         justificativa_decisao: 'Agenda vazia detectada via fast-path determinístico (RNF06), sem gastar cota de LLM.',
       });
       return { reply, audit, tasks: this.tasks };
@@ -721,6 +780,7 @@ Instruções:
         latencia_ms: Date.now() - startTurn,
         status: synth.status,
         acao_executada: synth.status === 'fallback' ? 'briefing_plano_b_groq' : 'ordenou_top3_e_fila_secundaria',
+        skills_ativas: synth.skills_ativas || [],
         justificativa_decisao: synth.justificativa,
       });
       return { reply: synth.text, audit, tasks: this.tasks };
@@ -729,6 +789,7 @@ Instruções:
     // 5. Classificação NLU + Extração via Groq
     const nlu = await this.classifyWithGroq(text);
     const { intent, entidades = {}, entropia = 'baixa', justificativa_decisao = '' } = nlu.parsed;
+    const turnSkills = matchSkills(text).map((s) => s.name);
     if (intent && intent !== 'ajuda_fallback') {
       this.fallbackCount = 0;
     }
@@ -785,6 +846,7 @@ Instruções:
         latencia_ms: Date.now() - startTurn,
         status: synth.status,
         acao_executada: synth.status === 'fallback' ? 'briefing_plano_b_groq' : 'ordenou_top3_e_fila_secundaria',
+        skills_ativas: synth.skills_ativas || [],
         justificativa_decisao: synth.justificativa,
       });
       return { reply: synth.text, audit, tasks: this.tasks };
@@ -817,6 +879,7 @@ Instruções:
           latencia_ms: Date.now() - startTurn,
           status: 'awaiting_slot',
           acao_executada: 'pergunta_horario_faltante_rf08',
+          skills_ativas: turnSkills,
           justificativa_decisao: 'Compromisso sem horário informado; 1 pergunta objetiva feita ao usuário (RF08).',
         });
         return { reply, audit, tasks: this.tasks, pendingSlot: this.pendingSlot };
@@ -843,6 +906,7 @@ Instruções:
         latencia_ms: Date.now() - startTurn,
         status: 'ok',
         acao_executada: 'extracao_entidades_rf02',
+        skills_ativas: turnSkills,
         justificativa_decisao: justificativa_decisao || 'Extração rápida de tarefa concluída via Groq.',
       });
       return { reply, audit, tasks: this.tasks };
@@ -859,6 +923,7 @@ Instruções:
           latencia_ms: Date.now() - startTurn,
           status: 'ok',
           acao_executada: 'consulta_agenda_vazia_rnf06',
+          skills_ativas: turnSkills,
           justificativa_decisao: 'Agenda sem pendências; respondido sem inventar dados.',
         });
         return { reply, audit, tasks: this.tasks };
@@ -875,6 +940,7 @@ Instruções:
         latencia_ms: Date.now() - startTurn,
         status: 'ok',
         acao_executada: 'consulta_agenda_real_rf04',
+        skills_ativas: turnSkills,
         justificativa_decisao: justificativa_decisao || 'Listou apenas itens reais da sessão (RNF06).',
       });
       return { reply, audit, tasks: this.tasks };
@@ -903,6 +969,7 @@ Instruções:
           latencia_ms: Date.now() - startTurn,
           status: 'awaiting_confirm',
           acao_executada: 'gate_confirmacao_rn03',
+          skills_ativas: turnSkills,
           justificativa_decisao: 'Ação destrutiva (exclusão) interceptada pela regra RN03 aguardando confirmação humana.',
         });
         return { reply, audit, tasks: this.tasks, pendingConfirmation: this.pendingConfirmation };
@@ -927,6 +994,7 @@ Instruções:
           latencia_ms: Date.now() - startTurn,
           status: 'awaiting_confirm',
           acao_executada: 'gate_reagendamento_rn03',
+          skills_ativas: turnSkills,
           justificativa_decisao: 'Reagendamento (RF05) interceptado pela regra RN03 aguardando confirmação humana.',
         });
         return { reply, audit, tasks: this.tasks, pendingConfirmation: this.pendingConfirmation };
@@ -945,6 +1013,7 @@ Instruções:
         latencia_ms: Date.now() - startTurn,
         status: 'ok',
         acao_executada: 'concluir_tarefa_rf05',
+        skills_ativas: turnSkills,
         justificativa_decisao: justificativa_decisao || 'Status da tarefa atualizado para concluída.',
       });
       return { reply, audit, tasks: this.tasks };
@@ -966,6 +1035,7 @@ Instruções:
           latencia_ms: Date.now() - startTurn,
           status: 'ok',
           acao_executada: 'proxima_acao_lista_vazia',
+          skills_ativas: turnSkills,
           justificativa_decisao: 'Sem tarefas pendentes; acolhimento sem alucinação.',
         });
         return { reply, audit, tasks: this.tasks };
@@ -979,6 +1049,7 @@ Instruções:
         latencia_ms: Date.now() - startTurn,
         status: 'ok',
         acao_executada: 'recomendar_unica_proxima_acao_rf07',
+        skills_ativas: turnSkills,
         justificativa_decisao: justificativa_decisao || 'Sobrecarga detectada; recomendada 1 única ação prioritária (RF07).',
       });
       return { reply, audit, tasks: this.tasks };
@@ -995,6 +1066,7 @@ Instruções:
           latencia_ms: Date.now() - startTurn,
           status: 'ok',
           acao_executada: 'checkout_sem_pendencias_rf06',
+          skills_ativas: turnSkills,
           justificativa_decisao: 'Check-out solicitado sem pendências abertas (RNF06).',
         });
         return { reply, audit, tasks: this.tasks };
@@ -1018,6 +1090,7 @@ Instruções:
         latencia_ms: Date.now() - startTurn,
         status: 'awaiting_confirm',
         acao_executada: 'gate_checkout_rf06',
+        skills_ativas: turnSkills,
         justificativa_decisao: justificativa_decisao || 'Check-out de fim de dia (RF06) interceptado por RN03 aguardando confirmação humana.',
       });
       return { reply, audit, tasks: this.tasks, pendingConfirmation: this.pendingConfirmation };
