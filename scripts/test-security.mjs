@@ -60,6 +60,7 @@ async function run() {
       const data = JSON.parse(text);
       assert.equal(data.status, 'ok');
       assert.equal(data.env, 'production');
+      assert.equal(data.storage, 'sqlite');
     });
 
     await check('2. Cabeçalhos OWASP obrigatórios (CSP, XFO, nosniff, Referrer, Cache-Control)', async () => {
@@ -164,10 +165,42 @@ async function run() {
       assert.equal(got429, true);
     });
 
-    console.log(`\n=== SEGURANÇA & SMOKE TEST: ${passed}/10 PASSARAM ===`);
+    await check('11. Validação CSAT (1-5) e persistência de métricas em SQLite (/api/csat, /api/metrics)', async () => {
+      const bad = await fetch(`${BASE}/api/csat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ score: 9 }),
+      });
+      assert.equal(bad.status, 400);
+
+      const good = await fetch(`${BASE}/api/csat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ score: 5, comment: 'Briefing claro!' }),
+      });
+      assert.equal(good.status, 201);
+      const created = await good.json();
+      assert.equal(created.ok, true);
+
+      const metricsRes = await fetch(`${BASE}/api/metrics`);
+      assert.equal(metricsRes.status, 200);
+      const metrics = await metricsRes.json();
+      assert.equal(metrics.global.csat_avg, 5);
+      assert.equal(metrics.global.csat_count, 1);
+    });
+
+    console.log(`\n=== SEGURANÇA & SMOKE TEST: ${passed}/11 PASSARAM ===`);
   } finally {
-    child.kill('SIGTERM');
-    fs.rmSync(TMP_DATA, { recursive: true, force: true });
+    await new Promise((resolve) => {
+      child.once('exit', resolve);
+      child.kill('SIGTERM');
+      setTimeout(resolve, 1000);
+    });
+    try {
+      fs.rmSync(TMP_DATA, { recursive: true, force: true });
+    } catch {
+      // ignora bloqueio residual de handle no Windows
+    }
   }
 }
 

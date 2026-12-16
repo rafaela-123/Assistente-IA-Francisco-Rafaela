@@ -9,9 +9,10 @@
   "scripts": {
     "start": "node app/server.mjs",
     "start:prod": "node -e \"process.env.APP_ENV='production'; import('./app/server.mjs').then(m => m.startServer())\"",
-    "lint:syntax": "node --check app/olura-engine.mjs && node --check app/server.mjs && node --check scripts/run-tests.mjs && node --check scripts/test-security.mjs",
+    "lint:syntax": "node --check app/db.mjs && node --check app/olura-engine.mjs && node --check app/server.mjs && node --check scripts/run-tests.mjs && node --check scripts/test-engine-mock.mjs && node --check scripts/test-security.mjs",
+    "test:unit": "node scripts/test-engine-mock.mjs",
     "test:security": "node scripts/test-security.mjs",
     "test:api": "node scripts/run-tests.mjs",
-    "check:all": "npm run lint:syntax && npm run test:security"
+    "check:all": "npm run lint:syntax && npm run test:unit && npm run test:security"
   }
 }

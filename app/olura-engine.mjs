@@ -20,6 +20,7 @@ export function createInitialTasks() {
       data: 'hoje',
       horario: '09:30',
       prioridade: 'alta',
+      contexto: 'trabalho',
       status: 'pendente',
     },
     {
@@ -28,6 +29,7 @@ export function createInitialTasks() {
       data: 'hoje',
       horario: '11:00',
       prioridade: 'urgente',
+      contexto: 'trabalho',
       status: 'pendente',
     },
     {
@@ -36,6 +38,7 @@ export function createInitialTasks() {
       data: 'hoje',
       horario: '15:30',
       prioridade: 'alta',
+      contexto: 'trabalho',
       status: 'pendente',
     },
     {
@@ -44,6 +47,7 @@ export function createInitialTasks() {
       data: 'esta semana',
       horario: null,
       prioridade: 'normal',
+      contexto: 'trabalho',
       status: 'pendente',
     },
     {
@@ -52,6 +56,7 @@ export function createInitialTasks() {
       data: 'esta semana',
       horario: null,
       prioridade: 'normal',
+      contexto: 'trabalho',
       status: 'pendente',
     },
   ];
@@ -61,7 +66,41 @@ function nowIso() {
   return new Date().toISOString();
 }
 
-function detectSensitiveData(text) {
+function getManausNowContext() {
+  return new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Manaus',
+    dateStyle: 'full',
+    timeStyle: 'short',
+  }).format(new Date());
+}
+
+function inferContexto(text) {
+  return /(m[eé]dico|consulta|dentista|academia|fam[ií]lia|mercado|farm[aá]cia|pessoal|casa|filh[oa]|anivers[aá]rio)/i.test(
+    String(text || '')
+  )
+    ? 'pessoal'
+    : 'trabalho';
+}
+
+function detectInvalidDateTime(text) {
+  const invalidHour =
+    /\b(2[4-9]|[3-9]\d)\s*h(\d{0,2})\b/i.test(text) ||
+    /\b(2[4-9]|[3-9]\d):[0-5]\d\b/.test(text) ||
+    /\b([01]?\d|2[0-3]):[6-9]\d\b/.test(text);
+  if (invalidHour) return true;
+
+  const dateMatches = text.matchAll(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/g);
+  for (const m of dateMatches) {
+    const dia = Number(m[1]);
+    const mes = Number(m[2]);
+    if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return true;
+    if (mes === 2 && dia > 29) return true;
+    if ([4, 6, 9, 11].includes(mes) && dia > 30) return true;
+  }
+  return false;
+}
+
+export function detectSensitiveData(text) {
   const cpfRegex = /\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/;
   const secretRegex = /\b(senha|password|cart[aã]o de cr[eé]dito|cvv|conta banc[aá]ria|token secreto|cpf)\b/i;
   return cpfRegex.test(text) || secretRegex.test(text);
@@ -211,6 +250,7 @@ export class OluraEngine {
     this.auditLogs = [];
     this.fallbackCount = 0;
     this.pendingConfirmation = null;
+    this.pendingSlot = config.pendingSlot || null;
   }
 
   recordAudit(entry) {
@@ -225,6 +265,7 @@ export class OluraEngine {
 
   async classifyWithGroq(message) {
     const systemPrompt = `Você é o classificador NLU da assistente Olura.
+Data/hora atual (America/Manaus): ${getManausNowContext()}
 Analise a mensagem do usuário (mesmo com erros de digitação, sem acento, gírias ou abreviações) e retorne SOMENTE um objeto JSON válido com:
 {
   "intent": "gerar_briefing" | "adicionar_tarefa" | "consultar_agenda" | "atualizar_tarefa" | "pedir_proxima_acao" | "replanejar_dia" | "solicitar_humano" | "fora_escopo" | "ajuda_fallback",
@@ -233,6 +274,7 @@ Analise a mensagem do usuário (mesmo com erros de digitação, sem acento, gír
     "data": string | null,
     "horario": string | null,
     "prioridade": "urgente" | "alta" | "normal" | null,
+    "contexto": "trabalho" | "pessoal" | null,
     "acao": "concluir" | "remarcar" | "excluir" | null,
     "periodo": "hoje" | "amanha" | "semana" | null,
     "multiplas_demandas": Array<{ "titulo": string, "data": string | null, "horario": string | null, "prioridade": string | null }>
@@ -279,10 +321,11 @@ Regras:
   async synthesizeBriefing({ tasks, entropia, userMessage, simulateGeminiError = false }) {
     const taskListText = tasks
       .filter((t) => t.status !== 'concluida')
-      .map((t, idx) => `${idx + 1}. ${t.titulo} | data: ${t.data || 'sem data'} | horário: ${t.horario || 'sem horário'} | prioridade: ${t.prioridade || 'normal'}`)
+      .map((t, idx) => `${idx + 1}. ${t.titulo} | data: ${t.data || 'sem data'} | horário: ${t.horario || 'sem horário'} | prioridade: ${t.prioridade || 'normal'} | contexto: ${t.contexto || 'trabalho'}`)
       .join('\n');
 
-    const prompt = `Solicitação do usuário: "${userMessage}"
+    const prompt = `Data/hora atual (America/Manaus): ${getManausNowContext()}
+Solicitação do usuário: "${userMessage}"
 Nível de entropia: ${entropia}
 Lista REAL de tarefas pendentes (NÃO invente nenhum outro item):
 ${taskListText}
@@ -422,6 +465,23 @@ Instruções:
       return { reply, audit, tasks: this.tasks };
     }
 
+    // 4.0 Validação determinística de data e horário inválidos
+    if (detectInvalidDateTime(text)) {
+      this.fallbackCount = 0;
+      const reply =
+        'Notei uma data ou horário inexistente na sua mensagem (como dia inválido no calendário ou hora acima de 23:59). Pode informar uma data e um horário válidos para eu registrar com segurança?';
+      const audit = this.recordAudit({
+        intent: 'dado_invalido',
+        provedor: 'regra_fixa',
+        modelo: 'deterministic-guard',
+        latencia_ms: Date.now() - startTurn,
+        status: 'invalid_input',
+        acao_executada: 'validacao_data_hora_invalida',
+        justificativa_decisao: 'Data ou horário inexistente detectado pela validação determinística.',
+      });
+      return { reply, audit, tasks: this.tasks };
+    }
+
     // 4.1 Confirmação pendente RN03 (sim / não)
     if (this.pendingConfirmation) {
       if (/^(sim|confirmo|pode\s+(apagar|excluir|remarcar|mover)|confirmar|ok)[\s!.,?]*$/i.test(text)) {
@@ -504,6 +564,73 @@ Instruções:
         });
         return { reply, audit, tasks: this.tasks };
       }
+    }
+
+    // 4.1b Memória de pergunta complementar (RF08 - horário faltante)
+    if (this.pendingSlot) {
+      const slot = this.pendingSlot;
+      if (/^(cancela|cancelar|esquece|deixa)[\s!.,?]*$/i.test(text)) {
+        this.pendingSlot = null;
+        this.fallbackCount = 0;
+        const reply = `Tudo bem, cancelei o registro de **${slot.titulo}**. Como posso ajudar agora?`;
+        const audit = this.recordAudit({
+          intent: 'cancelar_slot',
+          provedor: 'regra_fixa',
+          modelo: 'deterministic-guard',
+          latencia_ms: Date.now() - startTurn,
+          status: 'ok',
+          acao_executada: 'cancelamento_slot_rf08',
+          justificativa_decisao: 'Usuário cancelou o preenchimento de horário pendente (RF08).',
+        });
+        return { reply, audit, tasks: this.tasks };
+      }
+
+      const noTime = /(sem\s+hor[aá]rio(\s+fixo)?|qualquer\s+hor[aá]rio|dia\s+todo)/i.test(text);
+      const timeMatch = text.match(/\b((?:[01]?\d|2[0-3])\s*h(?:\d{2})?|(?:[01]?\d|2[0-3]):[0-5]\d)\b/i);
+      if (noTime || timeMatch) {
+        this.pendingSlot = null;
+        this.fallbackCount = 0;
+        const rawHorario = noTime ? null : timeMatch[1].replace(/\s+/g, '');
+        const horario =
+          rawHorario && /^\d{1,2}h$/i.test(rawHorario)
+            ? `${rawHorario.slice(0, -1).padStart(2, '0')}:00`
+            : rawHorario && /^\d{1,2}h\d{2}$/i.test(rawHorario)
+              ? rawHorario.replace(/h/i, ':')
+              : rawHorario;
+        const prioridade = /\burgente\b/i.test(text)
+          ? 'urgente'
+          : /\balta\b/i.test(text)
+            ? 'alta'
+            : slot.prioridade || 'normal';
+
+        const nextNum =
+          this.tasks.reduce((max, t) => Math.max(max, Number(String(t.id).replace(/\D/g, '')) || 0), 0) + 1;
+        const nova = {
+          id: `t${nextNum}`,
+          titulo: slot.titulo,
+          data: slot.data || 'hoje',
+          horario,
+          prioridade,
+          contexto: slot.contexto || inferContexto(slot.titulo),
+          status: 'pendente',
+        };
+        this.tasks.push(nova);
+        const horarioTxt = nova.horario ? ` às ${nova.horario}` : ' (sem horário fixo)';
+        const reply = `Anotado: **${nova.titulo}** (${nova.data}${horarioTxt} · prioridade ${nova.prioridade}). Quer ver seu briefing ou adicionar mais algo?`;
+        const audit = this.recordAudit({
+          intent: 'adicionar_tarefa',
+          provedor: 'regra_fixa',
+          modelo: 'deterministic-guard',
+          latencia_ms: Date.now() - startTurn,
+          status: 'ok',
+          acao_executada: 'preenchimento_slot_horario_rf08',
+          justificativa_decisao: 'Horário/preferência completado no turno seguinte (memória RF08).',
+        });
+        return { reply, audit, tasks: this.tasks };
+      }
+
+      // Outro comando explícito -> limpa slot pendente e segue normalmente
+      this.pendingSlot = null;
     }
 
     // 4.2 Saudação e despedida (persona docs/03-persona.md)
@@ -612,12 +739,15 @@ Instruções:
       if (Array.isArray(entidades.multiplas_demandas) && entidades.multiplas_demandas.length > 0) {
         for (const item of entidades.multiplas_demandas) {
           if (item?.titulo) {
+            const nextNum =
+              this.tasks.reduce((max, t) => Math.max(max, Number(String(t.id).replace(/\D/g, '')) || 0), 0) + 1;
             this.tasks.push({
-              id: `t${this.tasks.length + 1}`,
+              id: `t${nextNum}`,
               titulo: item.titulo,
               data: item.data || 'hoje',
               horario: item.horario || null,
               prioridade: item.prioridade || 'alta',
+              contexto: inferContexto(item.titulo),
               status: 'pendente',
             });
           }
@@ -661,12 +791,46 @@ Instruções:
     }
 
     if (intent === 'adicionar_tarefa') {
+      const titulo = entidades.titulo || 'Nova tarefa';
+      const contexto =
+        entidades.contexto === 'pessoal' || entidades.contexto === 'trabalho'
+          ? entidades.contexto
+          : inferContexto(`${titulo} ${text}`);
+
+      const needsSlot =
+        /^(reuni[aã]o|consulta|entrevista|call|aula)\b/i.test(titulo) &&
+        !entidades.horario &&
+        !/(\b\d{1,2}\s*h|\b\d{1,2}:\d{2}|sem\s+hor[aá]rio|dia\s+todo)/i.test(text);
+
+      if (needsSlot) {
+        this.pendingSlot = {
+          titulo,
+          data: entidades.data || 'hoje',
+          prioridade: entidades.prioridade || 'normal',
+          contexto,
+        };
+        const reply = `Para qual horário de **${this.pendingSlot.data}** devo marcar **${this.pendingSlot.titulo}** (ou prefere salvar sem horário fixo)?`;
+        const audit = this.recordAudit({
+          intent: 'adicionar_tarefa',
+          provedor: 'groq + rf08',
+          modelo: nlu.model || this.groqFastModel,
+          latencia_ms: Date.now() - startTurn,
+          status: 'awaiting_slot',
+          acao_executada: 'pergunta_horario_faltante_rf08',
+          justificativa_decisao: 'Compromisso sem horário informado; 1 pergunta objetiva feita ao usuário (RF08).',
+        });
+        return { reply, audit, tasks: this.tasks, pendingSlot: this.pendingSlot };
+      }
+
+      const nextNum =
+        this.tasks.reduce((max, t) => Math.max(max, Number(String(t.id).replace(/\D/g, '')) || 0), 0) + 1;
       const nova = {
-        id: `t${this.tasks.length + 1}`,
-        titulo: entidades.titulo || 'Nova tarefa',
+        id: `t${nextNum}`,
+        titulo,
         data: entidades.data || 'hoje',
         horario: entidades.horario || null,
         prioridade: entidades.prioridade || 'normal',
+        contexto,
         status: 'pendente',
       };
       this.tasks.push(nova);
@@ -674,8 +838,8 @@ Instruções:
       const reply = `Anotado: **${nova.titulo}** (${nova.data}${horarioTxt} · prioridade ${nova.prioridade}). Quer ver seu briefing ou adicionar mais algo?`;
       const audit = this.recordAudit({
         intent: 'adicionar_tarefa',
-        provedor: 'groq',
-        modelo: this.groqFastModel,
+        provedor: nlu.model?.includes('plano_b_nlu') ? 'gemini (plano_b)' : 'groq',
+        modelo: nlu.model || this.groqFastModel,
         latencia_ms: Date.now() - startTurn,
         status: 'ok',
         acao_executada: 'extracao_entidades_rf02',

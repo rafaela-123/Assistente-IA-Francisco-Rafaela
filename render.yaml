@@ -1,0 +1,24 @@
+# Blueprint de Deploy HTTPS Gratuito (Render) com Docker Endurecido
+services:
+  - type: web
+    name: olura-assistente-ia
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: NODE_ENV
+        value: production
+      - key: OLURA_HOST
+        value: 0.0.0.0
+      - key: OLURA_PORT
+        value: "3030"
+      - key: OLURA_COOKIE_SECURE
+        value: "1"
+      - key: OLURA_DATA_DIR
+        value: /app/data
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

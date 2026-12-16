@@ -2,14 +2,16 @@
  * Servidor de Produção Simulada da Olura (Node.js 22 nativo, zero dependências externas)
  * Controles OWASP: Security Headers, CSRF Origin check, Rate-Limit por IP,
  * Limite de corpo em streaming (16 KB), Sessão isolada (HttpOnly/SameSite=Strict),
- * Persistência atômica em JSON (data/), Healthcheck (/health) e logs estruturados sem PII.
+ * Persistência relacional SQLite (node:sqlite em data/), Healthcheck (/health),
+ * CSAT/Métricas (/api/csat, /api/metrics) e logs estruturados sem PII.
  */
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { OluraEngine, createInitialTasks } from './olura-engine.mjs';
+import { OluraStore } from './db.mjs';
+import { OluraEngine, createInitialTasks, detectSensitiveData } from './olura-engine.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -40,11 +42,9 @@ const MAX_MESSAGE_CHARS = 1200;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX = Number(process.env.OLURA_RATE_LIMIT_MAX || 30);
 const DATA_DIR = path.resolve(process.env.OLURA_DATA_DIR || path.join(ROOT_DIR, 'data'));
-const STATE_FILE = path.join(DATA_DIR, 'olura-state.json');
 
 const STARTED_AT = Date.now();
 const rateLimitStore = new Map();
-const sessions = new Map();
 
 function logEvent(level, event, meta = {}) {
   const entry = {
@@ -57,36 +57,6 @@ function logEvent(level, event, meta = {}) {
   process.stdout.write(JSON.stringify(entry) + '\n');
 }
 
-function loadPersistedState() {
-  try {
-    if (!fs.existsSync(STATE_FILE)) return {};
-    const raw = fs.readFileSync(STATE_FILE, 'utf8');
-    return JSON.parse(raw);
-  } catch {
-    return {};
-  }
-}
-
-function savePersistedState() {
-  try {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    const snapshot = {};
-    for (const [sid, eng] of sessions.entries()) {
-      snapshot[sid] = {
-        tasks: eng.tasks,
-        auditLogs: eng.auditLogs.slice(-50),
-      };
-    }
-    const tmpFile = `${STATE_FILE}.${process.pid}.tmp`;
-    fs.writeFileSync(tmpFile, JSON.stringify(snapshot, null, 2), 'utf8');
-    fs.renameSync(tmpFile, STATE_FILE);
-  } catch (err) {
-    logEvent('error', 'state_persist_failed', { reason: err.code || 'write_error' });
-  }
-}
-
-const persistedAll = loadPersistedState();
-
 function parseCookies(cookieHeader = '') {
   const map = {};
   for (const part of cookieHeader.split(';')) {
@@ -97,31 +67,6 @@ function parseCookies(cookieHeader = '') {
     if (k) map[k] = v;
   }
   return map;
-}
-
-function getOrCreateSession(req) {
-  const cookies = parseCookies(req.headers.cookie || '');
-  let sid = cookies.olura_sid;
-  let isNew = false;
-
-  if (!sid || !/^[a-f0-9]{32}$/.test(sid)) {
-    sid = crypto.randomBytes(16).toString('hex');
-    isNew = true;
-  }
-
-  if (!sessions.has(sid)) {
-    const saved = persistedAll[sid];
-    const eng = new OluraEngine({
-      sessionId: `sess-${sid.slice(0, 8)}`,
-      initialTasks: saved?.tasks || createInitialTasks(),
-    });
-    if (Array.isArray(saved?.auditLogs)) {
-      eng.auditLogs = saved.auditLogs;
-    }
-    sessions.set(sid, eng);
-  }
-
-  return { sid, isNew, engine: sessions.get(sid) };
 }
 
 function applySecurityHeaders(res, isApi = false) {
@@ -209,7 +154,45 @@ const MIME = {
 };
 
 export function createServer() {
-  return http.createServer(async (req, res) => {
+  const store = new OluraStore(DATA_DIR);
+  const sessions = new Map();
+
+  function getOrCreateSession(req) {
+    const cookies = parseCookies(req.headers.cookie || '');
+    let sid = cookies.olura_sid;
+    let isNew = false;
+
+    if (!sid || !/^[a-f0-9]{32}$/.test(sid)) {
+      sid = crypto.randomBytes(16).toString('hex');
+      isNew = true;
+    }
+
+    if (!sessions.has(sid)) {
+      const saved = store.loadSession(sid);
+      if (saved) {
+        const eng = new OluraEngine({
+          sessionId: `sess-${sid.slice(0, 8)}`,
+          initialTasks: saved.tasks.length > 0 ? saved.tasks : createInitialTasks(),
+          pendingSlot: saved.pendingSlot || null,
+        });
+        eng.auditLogs = saved.auditLogs || [];
+        eng.fallbackCount = saved.fallbackCount || 0;
+        eng.pendingConfirmation = saved.pendingConfirmation || null;
+        sessions.set(sid, eng);
+      } else {
+        const eng = new OluraEngine({
+          sessionId: `sess-${sid.slice(0, 8)}`,
+          initialTasks: createInitialTasks(),
+        });
+        store.saveSession(sid, eng);
+        sessions.set(sid, eng);
+      }
+    }
+
+    return { sid, isNew, engine: sessions.get(sid) };
+  }
+
+  const server = http.createServer(async (req, res) => {
     const reqStart = Date.now();
     const clientIp = (req.socket?.remoteAddress || '127.0.0.1').replace(/^::ffff:/, '');
 
@@ -222,6 +205,7 @@ export function createServer() {
           status: 'ok',
           service: 'olura-assistente-ia',
           env: APP_ENV,
+          storage: 'sqlite',
           uptime_s: Math.floor((Date.now() - STARTED_AT) / 1000),
           providers_configured: {
             groq: Boolean(process.env.GROQ_API_KEY),
@@ -237,8 +221,9 @@ export function createServer() {
       }
 
       const { sid, isNew, engine } = getOrCreateSession(req);
+      const isHttps = req.headers['x-forwarded-proto'] === 'https' || process.env.OLURA_COOKIE_SECURE === '1';
       const cookieHeaders = isNew
-        ? { 'Set-Cookie': `olura_sid=${sid}; HttpOnly; SameSite=Strict; Path=/` }
+        ? { 'Set-Cookie': `olura_sid=${sid}; HttpOnly; SameSite=Strict; Path=/${isHttps ? '; Secure' : ''}` }
         : {};
 
       if (req.method === 'GET' && url.pathname === '/api/state') {
@@ -255,12 +240,33 @@ export function createServer() {
         );
       }
 
+      if (req.method === 'GET' && url.pathname === '/api/metrics') {
+        return sendJson(res, 200, store.getMetrics(sid), cookieHeaders);
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/csat') {
+        const parsed = await readJsonBody(req);
+        const score = Number(parsed.score);
+        if (!Number.isInteger(score) || score < 1 || score > 5) {
+          return sendJson(res, 400, { error: 'Nota CSAT deve ser um número inteiro entre 1 e 5.' }, cookieHeaders);
+        }
+        let comment = typeof parsed.comment === 'string' ? parsed.comment.trim().slice(0, 280) : '';
+        if (comment && detectSensitiveData(comment)) {
+          comment = '[removido por LGPD]';
+        }
+        store.addCsat(sid, score, comment);
+        const metrics = store.getMetrics(sid);
+        logEvent('info', 'csat_recorded', { session: engine.sessionId, score });
+        return sendJson(res, 201, { ok: true, metrics }, cookieHeaders);
+      }
+
       if (req.method === 'POST' && url.pathname === '/api/reset') {
         engine.tasks = createInitialTasks();
         engine.auditLogs = [];
         engine.fallbackCount = 0;
         engine.pendingConfirmation = null;
-        savePersistedState();
+        engine.pendingSlot = null;
+        store.resetSession(sid, engine.tasks);
         return sendJson(res, 200, { ok: true, tasks: engine.tasks }, cookieHeaders);
       }
 
@@ -293,7 +299,7 @@ export function createServer() {
         const result = await engine.handleMessage(message, {
           simulateGeminiError: APP_ENV !== 'production' && Boolean(parsed.simulateGeminiError),
         });
-        savePersistedState();
+        store.saveSession(sid, engine);
 
         logEvent('info', 'chat_turn', {
           session: engine.sessionId,
@@ -337,17 +343,19 @@ export function createServer() {
       }
     }
   });
+
+  server.on('close', () => store.close());
+  return server;
 }
 
 export function startServer() {
   const server = createServer();
   server.listen(PORT, HOST, () => {
-    logEvent('info', 'server_started', { host: HOST, port: PORT, env: APP_ENV });
+    logEvent('info', 'server_started', { host: HOST, port: PORT, env: APP_ENV, storage: 'sqlite' });
   });
 
   const shutdown = (signal) => {
     logEvent('info', 'server_shutdown', { signal });
-    savePersistedState();
     server.close(() => process.exit(0));
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));
