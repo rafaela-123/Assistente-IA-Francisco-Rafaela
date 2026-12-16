@@ -339,9 +339,7 @@ export function createServer() {
   });
 }
 
-// Iniciar servidor quando executado diretamente
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (isMain) {
+export function startServer() {
   const server = createServer();
   server.listen(PORT, HOST, () => {
     logEvent('info', 'server_started', { host: HOST, port: PORT, env: APP_ENV });
@@ -354,4 +352,11 @@ if (isMain) {
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
+  return server;
+}
+
+// Iniciar servidor quando executado diretamente
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  startServer();
 }
