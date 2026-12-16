@@ -43,7 +43,7 @@ A **Olura** é um assistente cognitivo pessoal projetado para gerar **briefings 
 Requer **Node.js 22+** (zero dependências externas) ou **Docker**:
 
 1. Copie `.env.example` para `.env` e preencha `GROQ_API_KEY` e `GEMINI_API_KEY` (`.env`, `data/` e `logs/` são ignorados pelo `.gitignore`).
-2. Rode os **testes de sintaxe, 12 testes unitários mockados e 11 testes de segurança OWASP/SQLite** (100% offline):
+2. Rode os **testes de sintaxe, 16 testes unitários mockados e 12 testes de segurança OWASP/SQLite** (100% offline):
    ```bash
    npm run check:all
    ```
