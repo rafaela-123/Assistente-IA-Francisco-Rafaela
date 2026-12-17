@@ -1936,6 +1936,15 @@
             csatBar.appendChild(b);
           }
           stack.appendChild(csatBar);
+        } else if (audit.intent === 'duvida_geral') {
+          const chips = document.createElement('div');
+          chips.className = 'chips-inline';
+          if (lastUserPrompt) {
+            const topic = lastUserPrompt.slice(0, 100);
+            chips.appendChild(makeChip('💡 Salvar no Segundo Cérebro', () => sendLiveMessage('Ideia: ' + topic)));
+          }
+          chips.appendChild(makeChip('📋 Ver meu briefing', () => sendLiveMessage('Me dá meu briefing de hoje')));
+          stack.appendChild(chips);
         } else if (audit.intent === 'fora_escopo') {
           const chips = document.createElement('div');
           chips.className = 'chips-inline';

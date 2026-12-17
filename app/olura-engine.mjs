@@ -124,7 +124,7 @@ function detectExternalCalendarOutOfScope(text) {
 }
 
 function detectGeneralOutOfScope(text) {
-  return /(previs[aã]o\s+do\s+tempo|vai\s+chover|clima\s+para|receita\s+de\s+bolo|cotac[aã]o\s+do\s+d[oó]lar|placar\s+do\s+jogo)/i.test(text);
+  return /(previs[aã]o\s+do\s+tempo|vai\s+chover|clima\s+para|cotac[aã]o\s+do\s+d[oó]lar|placar\s+do\s+jogo)/i.test(text);
 }
 
 function detectHumanHandoff(text) {
@@ -391,7 +391,7 @@ export class OluraEngine {
 Data/hora atual (America/Manaus): ${getManausNowContext()}${historyLine}
 Analise a mensagem do usuário (mesmo com erros de digitação, sem acento, gírias ou abreviações) e retorne SOMENTE um objeto JSON válido com:
 {
-  "intent": "gerar_briefing" | "adicionar_tarefa" | "consultar_agenda" | "atualizar_tarefa" | "pedir_proxima_acao" | "replanejar_dia" | "capturar_ideia" | "conversa_coaching" | "solicitar_humano" | "fora_escopo" | "ajuda_fallback",
+  "intent": "gerar_briefing" | "adicionar_tarefa" | "consultar_agenda" | "atualizar_tarefa" | "pedir_proxima_acao" | "replanejar_dia" | "capturar_ideia" | "conversa_coaching" | "duvida_geral" | "solicitar_humano" | "fora_escopo" | "ajuda_fallback",
   "entidades": {
     "titulo": string | null,
     "participante": string | null,
@@ -419,7 +419,8 @@ Regras:
 - "revisar o que sobrou", "check-out", "fechar o dia", "passar pendências para amanhã", "replanejar" -> intent "replanejar_dia".
 - "ideia", "nota solta", "me veio na mente", "lembra que", "guarda essa informação", "meu nome é", "guardar no segundo cérebro", "brainstorm" (quando for informação/fato/ideia geral para guardar na memória) -> intent "capturar_ideia", preenchendo "titulo" com a informação completa.
 - Perguntas sobre nomes, com quem é uma reunião, datas, horários, ideias guardadas, conselhos de foco/produtividade ou continuação natural da conversa ("com quem vou me reunir?", "qual era minha ideia?", "como posso focar melhor?", "o que combina com minhas ideias?") -> intent "conversa_coaching".
-- Pedidos ou perguntas gerais sem relação com agenda, tarefas, compromissos, briefing diário ou foco (ex: criar roteiros turísticos, receitas, pesquisas gerais, redações, programação, clima, curiosidades, piadas) -> intent "fora_escopo". Use "ajuda_fallback" APENAS quando a mensagem for ambígua ou ininteligível.`;
+- Dúvidas gerais do dia a dia e pedidos de sugestões práticas (ex: sugerir comida, almoço, jantar, lanche, receitas rápidas, roteiros de viagem/passeio, ideias de presentes, dicas cotidianas, explicações ou curiosidades) -> intent "duvida_geral".
+- Use "fora_escopo" APENAS para limites estritos de RN04 ou impossibilidades técnicas: (a) integrações automáticas com sistemas externos (Google Calendar, enviar e-mails/WhatsApp, transações bancárias), (b) dados externos ao vivo em tempo real (previsão do tempo agora, cotação exata, placar ao vivo) ou (c) diagnósticos médicos clínicos, prescrição de remédios, parecer jurídico ou consultoria financeira de investimentos (RN04). Use "ajuda_fallback" APENAS quando a mensagem for ambígua ou ininteligível.`;
 
     try {
       return await callGroqJSON({
@@ -559,9 +560,11 @@ Instruções:
     const modeHint =
       mode === 'proxima_acao'
         ? 'O usuário está sobrecarregado. Foque em tranquilizar, recomendar apenas 1 próxima ação concreta dentre as pendentes e sugerir um micro-passo de 10 minutos.'
-        : mode === 'fora_escopo'
-          ? 'O pedido está fora do domínio de agenda/produtividade. Responda de forma natural e gentil em até 3 frases, explicando que você é focada em rotina, reuniões, nomes/datas e Segundo Cérebro, e ofereça guardar esse assunto no Segundo Cérebro.'
-          : 'Responda de forma natural, conversacional e acolhedora em até 130 palavras, respondendo perguntas sobre reuniões, nomes, datas, horários, tarefas ou pensamentos do Segundo Cérebro usando EXCLUSIVAMENTE os dados reais abaixo (RNF06).';
+        : mode === 'duvida_geral'
+          ? 'O usuário tirou uma dúvida cotidiana ou pediu sugestões práticas (ex.: o que comer, receitas rápidas, roteiros, ideias ou dicas gerais). Responda de forma útil, amigável e organizada em tópicos curtos (até 160 palavras). Ao final, mencione em 1 frase curta que, se ele quiser, você pode guardar a sugestão no Segundo Cérebro. NUNCA invente que ele tem reuniões ou tarefas que não estejam na lista real acima (RNF06) e não faça diagnóstico médico clínico, jurídico ou de investimentos (RN04).'
+          : mode === 'fora_escopo'
+            ? 'O pedido está fora do domínio técnico/RN04. Responda de forma gentil em até 3 frases.'
+            : 'Responda de forma natural, conversacional e acolhedora em até 130 palavras, respondendo perguntas sobre reuniões, nomes, datas, horários, tarefas ou pensamentos do Segundo Cérebro usando EXCLUSIVAMENTE os dados reais abaixo (RNF06).';
 
     const prompt = `Data/hora atual (America/Manaus): ${getManausNowContext()}
 Histórico recente da conversa:
@@ -589,7 +592,7 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
         systemPrompt: SYSTEM_PERSONA,
         userPrompt: prompt,
         timeoutMs: 4800,
-        maxOutputTokens: 300,
+        maxOutputTokens: mode === 'duvida_geral' ? 420 : 300,
       });
       return {
         text: gem.text,
@@ -600,13 +603,28 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
         skills_ativas: skillsAtivas,
       };
     } catch {
-      const fb = await callGroqText({
-        apiKey: this.groqApiKey,
-        model: this.groqFastModel,
-        systemPrompt: SYSTEM_PERSONA,
-        userPrompt: prompt,
-        timeoutMs: 4800,
-      });
+      let fb;
+      try {
+        fb = await callGroqText({
+          apiKey: this.groqApiKey,
+          model: this.groqFastModel,
+          systemPrompt: SYSTEM_PERSONA,
+          userPrompt: prompt,
+          timeoutMs: 4800,
+        });
+      } catch (fbErr) {
+        if (fbErr.status === 429 && this.groqFallbackModel && this.groqFallbackModel !== this.groqFastModel) {
+          fb = await callGroqText({
+            apiKey: this.groqApiKey,
+            model: this.groqFallbackModel,
+            systemPrompt: SYSTEM_PERSONA,
+            userPrompt: prompt,
+            timeoutMs: 4800,
+          });
+        } else {
+          throw fbErr;
+        }
+      }
       return {
         text: fb.text,
         provedor: 'groq (plano_b)',
@@ -1589,14 +1607,31 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
       return { reply: dyn.text, audit, tasks: this.tasks, brainNodes: this.brainNodes };
     }
 
+    if (intent === 'duvida_geral') {
+      this.fallbackCount = 0;
+      const dyn = await this.synthesizeConversationalReply({
+        userMessage: text,
+        mode: 'duvida_geral',
+        simulateGeminiError: Boolean(options.simulateGeminiError),
+      });
+      const audit = this.recordAudit({
+        intent: 'duvida_geral',
+        provedor: dyn.provedor,
+        modelo: dyn.modelo,
+        latencia_ms: Date.now() - startTurn,
+        status: 'ok',
+        acao_executada: 'resposta_duvida_sugestao_geral',
+        skills_ativas: dyn.skills_ativas || turnSkills,
+        justificativa_decisao:
+          justificativa_decisao || 'Dúvida cotidiana ou pedido de sugestão respondido respeitando RNF06 e RN04.',
+      });
+      return { reply: dyn.text, audit, tasks: this.tasks, brainNodes: this.brainNodes };
+    }
+
     if (intent === 'fora_escopo') {
       this.fallbackCount = 0;
-      const cleanTopic = text.replace(/[?!.]+$/g, '').trim().slice(0, 80);
       const reply =
-        `Esse pedido está **fora do meu escopo** — sou a **Olura**, assistente focada em **briefings diários, priorização de tarefas e Segundo Cérebro**, então não elaboro conteúdos gerais (como roteiros, pesquisas ou textos abertos).\n\n` +
-        `Se esse assunto fizer parte dos seus planos, posso registrar na sua organização:\n` +
-        `- **No Segundo Cérebro:** diga *"Ideia: ${cleanTopic}"*\n` +
-        `- **Na sua agenda:** diga *"Anota ${cleanTopic} amanhã às 10h"*`;
+        'Essa solicitação está **fora do meu escopo** técnico ou de atuação (RN04) — não executo integrações automáticas com ferramentas externas (como enviar e-mails ou acessar calendários externos), não consulto dados ao vivo em tempo real nem emito diagnósticos médicos, jurídicos ou financeiros.\n\nPosso ajudar organizando sua rotina, lembrando reuniões/nomes, tirando dúvidas práticas do dia a dia ou salvando uma ideia no seu **Segundo Cérebro**!';
       const audit = this.recordAudit({
         intent: 'fora_escopo',
         provedor: nlu.model?.includes('plano_b_nlu') ? 'gemini (plano_b)' : 'groq',

@@ -129,12 +129,20 @@ function classifyMock(userPrompt) {
       justificativa_decisao: 'mock: gerar briefing',
     };
   }
-  if (/roteiro\s+tur[ií]stico/i.test(userPrompt)) {
+  if (/envia\s+um\s+e-?mail\s+autom[aá]tico/i.test(userPrompt)) {
     return {
       intent: 'fora_escopo',
       entidades: {},
       entropia: 'baixa',
-      justificativa_decisao: 'mock: roteiro turístico fora do escopo de produtividade',
+      justificativa_decisao: 'mock: envio externo de e-mail fora do escopo RN04',
+    };
+  }
+  if (/sugere\s+comer|roteiro\s+tur[ií]stico/i.test(userPrompt)) {
+    return {
+      intent: 'duvida_geral',
+      entidades: {},
+      entropia: 'baixa',
+      justificativa_decisao: 'mock: sugestão cotidiana / dúvida geral',
     };
   }
   if (/09:30\s+[eé]\s+com\s+o?\s*marcos/i.test(userPrompt)) {
@@ -458,14 +466,13 @@ async function run() {
     assert.ok(block.includes('RNF06'));
   });
 
-  await test('16. Pedido geral via NLU (ex.: roteiro turístico) responde fora_escopo sem acionar fallback', async () => {
+  await test('16. Ação externa vedada por RN04 via NLU (ex.: enviar e-mail externo) responde fora_escopo', async () => {
     const eng = makeEngine();
-    const res = await eng.handleMessage('faça um roteiro turistico de maues');
+    const res = await eng.handleMessage('Envia um e-mail automático pelo meu Gmail para todos os clientes');
     assert.equal(res.audit.intent, 'fora_escopo');
     assert.equal(res.audit.status, 'out_of_scope');
     assert.equal(eng.fallbackCount, 0);
     assert.match(res.reply, /fora do meu escopo/i);
-    assert.match(res.reply, /Segundo Cérebro/i);
   });
 
   await test('17. Lembra participante, data e hora na reunião e responde dinamicamente via conversa_coaching', async () => {
@@ -543,7 +550,16 @@ async function run() {
     assert.equal(r4.tasks.length, 5);
   });
 
-  console.log(`\n=== TESTES UNITÁRIOS (MOCK): ${passed}/21 PASSARAM ===`);
+  await test('22. Responde dúvidas cotidianas e sugestões práticas (ex.: sugerir comida) via duvida_geral', async () => {
+    const eng = makeEngine();
+    const res = await eng.handleMessage('O que você me sugere comer de leve hoje no jantar?');
+    assert.equal(res.audit.intent, 'duvida_geral');
+    assert.equal(res.audit.status, 'ok');
+    assert.equal(res.audit.acao_executada, 'resposta_duvida_sugestao_geral');
+    assert.equal(eng.fallbackCount, 0);
+  });
+
+  console.log(`\n=== TESTES UNITÁRIOS (MOCK): ${passed}/22 PASSARAM ===`);
 }
 
 run().catch((err) => {
