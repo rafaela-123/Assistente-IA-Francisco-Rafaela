@@ -180,6 +180,7 @@ export function createServer() {
           pendingSlot: saved.pendingSlot || null,
         });
         eng.auditLogs = saved.auditLogs || [];
+        eng.history = Array.isArray(saved.history) ? saved.history : [];
         eng.fallbackCount = saved.fallbackCount || 0;
         eng.pendingConfirmation = saved.pendingConfirmation || null;
         sessions.set(sid, eng);
@@ -355,6 +356,7 @@ export function createServer() {
       if (req.method === 'POST' && url.pathname === '/api/reset') {
         engine.tasks = createInitialTasks();
         engine.auditLogs = [];
+        engine.history = [];
         engine.fallbackCount = 0;
         engine.pendingConfirmation = null;
         engine.pendingSlot = null;
@@ -421,6 +423,15 @@ export function createServer() {
           },
           cookieHeaders
         );
+      }
+
+      if (req.method === 'GET' && (url.pathname === '/slides' || url.pathname === '/apresentacao')) {
+        const slidesPath = path.resolve(ROOT_DIR, 'docs/apresentacao/slides_olura.html');
+        if (fs.existsSync(slidesPath)) {
+          applySecurityHeaders(res, false);
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          return fs.createReadStream(slidesPath).pipe(res);
+        }
       }
 
       // Servir protótipo e assets estáticos (com proteção anti path-traversal)

@@ -41,6 +41,21 @@ function classifyMock(userPrompt) {
       justificativa_decisao: 'mock: compromisso sem horário',
     };
   }
+  if (/dra\.?\s*helena/i.test(userPrompt)) {
+    return {
+      intent: 'adicionar_tarefa',
+      entidades: {
+        titulo: 'Reunião com Dra. Helena',
+        participante: 'Dra. Helena',
+        data: 'amanhã',
+        horario: null,
+        prioridade: 'normal',
+        contexto: 'trabalho',
+      },
+      entropia: 'baixa',
+      justificativa_decisao: 'mock: reunião sem horário com participante',
+    };
+  }
   if (/reuni[aã]o\s+com\s+jo[aã]o/i.test(userPrompt)) {
     return {
       intent: 'adicionar_tarefa',
@@ -108,6 +123,21 @@ function classifyMock(userPrompt) {
       entidades: {},
       entropia: 'baixa',
       justificativa_decisao: 'mock: roteiro turístico fora do escopo de produtividade',
+    };
+  }
+  if (/dra\.?\s*helena/i.test(userPrompt)) {
+    return {
+      intent: 'adicionar_tarefa',
+      entidades: {
+        titulo: 'Reunião com Dra. Helena',
+        participante: 'Dra. Helena',
+        data: 'amanhã',
+        horario: null,
+        prioridade: 'normal',
+        contexto: 'trabalho',
+      },
+      entropia: 'baixa',
+      justificativa_decisao: 'mock: reunião sem horário com participante',
     };
   }
   if (/reuni[aã]o\s+com\s+jo[aã]o/i.test(userPrompt)) {
@@ -438,7 +468,25 @@ async function run() {
     assert.match(res.brainNodes[0].rawInput, /Maria/i);
   });
 
-  console.log(`\n=== TESTES UNITÁRIOS (MOCK): ${passed}/18 PASSARAM ===`);
+  await test('19. Multi-turno RF08 preserva participante (Dra. Helena) ao completar horário e aceita "Não esquecer:"', async () => {
+    const eng = makeEngine();
+    const r1 = await eng.handleMessage('Anota reunião com Dra. Helena amanhã');
+    assert.equal(r1.audit.status, 'awaiting_slot');
+
+    const r2 = await eng.handleMessage('Às 09:30, alta');
+    assert.equal(r2.audit.acao_executada, 'preenchimento_slot_horario_rf08');
+    const helenaTask = r2.tasks.find((t) => /Helena/i.test(t.titulo));
+    assert.ok(helenaTask);
+    assert.equal(helenaTask.participante, 'Dra. Helena');
+    assert.equal(helenaTask.horario, '09:30');
+    assert.equal(helenaTask.prioridade, 'alta');
+
+    const r3 = await eng.handleMessage('Não esquecer: revisar exames antes de falar com Dra. Helena');
+    assert.equal(r3.audit.intent, 'capturar_ideia');
+    assert.equal(r3.brainNodes.length, 1);
+  });
+
+  console.log(`\n=== TESTES UNITÁRIOS (MOCK): ${passed}/19 PASSARAM ===`);
 }
 
 run().catch((err) => {

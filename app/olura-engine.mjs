@@ -309,11 +309,12 @@ export class OluraEngine {
   }
 
   async classifyWithGroq(message) {
-    const historyBlock = this.getRecentHistoryText();
+    const historyLine =
+      Array.isArray(this.history) && this.history.length > 0
+        ? `\nHistórico recente:\n${this.getRecentHistoryText()}`
+        : '';
     const systemPrompt = `Você é o classificador NLU da assistente Olura.
-Data/hora atual (America/Manaus): ${getManausNowContext()}
-Histórico recente da conversa:
-${historyBlock}
+Data/hora atual (America/Manaus): ${getManausNowContext()}${historyLine}
 Analise a mensagem do usuário (mesmo com erros de digitação, sem acento, gírias ou abreviações) e retorne SOMENTE um objeto JSON válido com:
 {
   "intent": "gerar_briefing" | "adicionar_tarefa" | "consultar_agenda" | "atualizar_tarefa" | "pedir_proxima_acao" | "replanejar_dia" | "capturar_ideia" | "conversa_coaching" | "solicitar_humano" | "fora_escopo" | "ajuda_fallback",
@@ -418,15 +419,31 @@ Instruções:
         justificativa: 'Síntese de briefing e priorização Top 3 gerada pelo Gemini com base exclusiva na agenda real.',
       };
     } catch (err) {
-      // Plano B: Groq assume a síntese (modelo rápido em baixa entropia para respeitar RNF01 <= 5s)
-      const fallbackModel = entropia === 'baixa' ? this.groqFastModel : this.groqFallbackModel;
-      const fb = await callGroqText({
-        apiKey: this.groqApiKey,
-        model: fallbackModel,
-        systemPrompt: SYSTEM_PERSONA,
-        userPrompt: prompt,
-        timeoutMs: 4800,
-      });
+      // Plano B: Groq assume a síntese (se o modelo primário bater 429 TPM, alterna para o segundo modelo Groq de cota separada)
+      const primaryFbModel = entropia === 'baixa' ? this.groqFastModel : this.groqFallbackModel;
+      let fb;
+      try {
+        fb = await callGroqText({
+          apiKey: this.groqApiKey,
+          model: primaryFbModel,
+          systemPrompt: SYSTEM_PERSONA,
+          userPrompt: prompt,
+          timeoutMs: 4800,
+        });
+      } catch (fbErr) {
+        const altModel = primaryFbModel === this.groqFastModel ? this.groqFallbackModel : this.groqFastModel;
+        if (fbErr.status === 429 && altModel && altModel !== primaryFbModel) {
+          fb = await callGroqText({
+            apiKey: this.groqApiKey,
+            model: altModel,
+            systemPrompt: SYSTEM_PERSONA,
+            userPrompt: prompt,
+            timeoutMs: 4800,
+          });
+        } else {
+          throw fbErr;
+        }
+      }
 
       return {
         text: `${fb.text}\n\n_(Nota técnica: o resumo foi gerado pelo Plano B automático para evitar atraso na sua resposta.)_`,
@@ -761,6 +778,7 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
         const nova = {
           id: `t${nextNum}`,
           titulo: slot.titulo,
+          participante: slot.participante || null,
           data: slot.data || 'hoje',
           horario,
           prioridade,
@@ -854,7 +872,8 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
         /^(?:ideia|nota|segundo\s+c[eé]rebro|(?:anota|anotar|guarda|guardar|salva|salvar|coloca|colocar|adiciona|adicionar|registra|registrar|captura|capturar)\s+(?:uma\s+|essa\s+)?(?:ideia|nota))\s*[:\-]?\s*(.+)$/i
       ) ||
       text.match(/^(?:anota|anotar|guarda|guardar|salva|salvar|coloca|colocar|adiciona|adicionar|registra|registrar|captura|capturar)\s+no\s+segundo\s+c[eé]rebro\s*[:\-]?\s*(.+)$/i) ||
-      text.match(/^(?:me\s+veio\s+(?:na|[àa])\s+mente|veio\s+(?:na|[àa])\s+mente|coisa\s+que\s+veio\s+(?:na|[àa])\s+mente)\s*[:\-]?\s*(.+)$/i);
+      text.match(/^(?:me\s+veio\s+(?:na|[àa])\s+mente|veio\s+(?:na|[àa])\s+mente|coisa\s+que\s+veio\s+(?:na|[àa])\s+mente)\s*[:\-]?\s*(.+)$/i) ||
+      text.match(/^(?:n[aã]o\s+esquecer|pensamento|lembrete\s+solto)\s*[:\-]\s*(.+)$/i);
     if (brainMatch && brainMatch[1]) {
       this.fallbackCount = 0;
       const node = this.addBrainIdea(brainMatch[1]);

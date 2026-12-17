@@ -239,7 +239,35 @@ async function run() {
       assert.ok(convData.tasks.some((t) => t.id === convData.task?.id));
     });
 
-    console.log(`\n=== SEGURANÇA & SMOKE TEST: ${passed}/12 PASSARAM ===`);
+    await check('13. Reset preserva Segundo Cérebro em SQLite e rota /slides serve apresentação com CSP', async () => {
+      const addRes = await fetch(`${BASE}/api/brain`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: BASE },
+        body: JSON.stringify({ text: 'Ideia persistente entre conversas' }),
+      });
+      assert.equal(addRes.status, 201);
+      const cookie = addRes.headers.get('set-cookie')?.split(';')[0] || '';
+
+      const resetRes = await fetch(`${BASE}/api/reset`, {
+        method: 'POST',
+        headers: { Origin: BASE, ...(cookie ? { Cookie: cookie } : {}) },
+      });
+      assert.equal(resetRes.status, 200);
+      const resetData = await resetRes.json();
+      assert.ok(
+        Array.isArray(resetData.brainNodes) &&
+          resetData.brainNodes.some((b) => b.rawInput === 'Ideia persistente entre conversas')
+      );
+
+      const slidesRes = await fetch(`${BASE}/slides`);
+      assert.equal(slidesRes.status, 200);
+      assert.ok(slidesRes.headers.get('content-type')?.includes('text/html'));
+      assert.ok(slidesRes.headers.get('content-security-policy')?.includes("default-src 'self'"));
+      const html = await slidesRes.text();
+      assert.ok(html.includes('Olura'));
+    });
+
+    console.log(`\n=== SEGURANÇA & SMOKE TEST: ${passed}/13 PASSARAM ===`);
   } finally {
     await new Promise((resolve) => {
       child.once('exit', resolve);

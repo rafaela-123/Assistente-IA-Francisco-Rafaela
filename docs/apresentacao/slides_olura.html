@@ -3,18 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Olura — Apresentação Desafio 02 · CETAM Maués</title>
+  <title>Olura — Apresentação Oficial Desafio 02 · CETAM Maués</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet" />
   <style>
     :root {
+      --bg-stage: #101015;
       --bg-paper: #F7F6F3;
       --bg-surface: #FFFFFF;
+      --bg-subtle: #EFECE5;
       --obsidian: #0A0A0D;
       --slate: #4A4A55;
       --signal: #FF4D00;
+      --signal-dark: #C23800;
       --cobalt: #1D4ED8;
+      --cobalt-light: #6EA8FF;
       --emerald: #047857;
+      --emerald-light: #34D399;
       --border: #141417;
       --muted-border: #D4D2CC;
+      --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    body.dark-deck {
+      --bg-paper: #121218;
+      --bg-surface: #191922;
+      --bg-subtle: #20202B;
+      --obsidian: #F7F6F3;
+      --slate: #B8B8C5;
+      --cobalt: #6EA8FF;
+      --emerald: #34D399;
+      --border: #3A3A48;
+      --muted-border: #2B2B36;
     }
 
     * { box-sizing: border-box; }
@@ -24,10 +47,27 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      background: #14141A;
+      background: var(--bg-stage);
       color: var(--obsidian);
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: var(--font-sans);
       overflow: hidden;
+    }
+
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      z-index: 30;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 20%;
+      background: var(--signal);
+      transition: width 0.25s ease;
     }
 
     .deck {
@@ -36,23 +76,24 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px 20px 64px;
+      padding: 18px 20px 68px;
     }
 
     .slide {
       display: none;
-      width: min(1160px, 95vw);
+      width: min(1200px, 96vw);
       aspect-ratio: 16 / 9;
-      max-height: calc(100vh - 96px);
+      max-height: calc(100vh - 88px);
       background: var(--bg-paper);
       border: 2px solid var(--border);
       border-radius: 10px;
-      padding: 40px 48px;
+      padding: clamp(22px, 3.2vh, 38px) clamp(24px, 3.4vw, 44px);
       flex-direction: column;
       justify-content: space-between;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      gap: 12px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
       position: relative;
-      overflow: hidden;
+      overflow-y: auto;
     }
 
     .slide.active {
@@ -60,45 +101,54 @@
     }
 
     .slide.cover {
-      background: var(--obsidian);
-      color: var(--bg-paper);
+      background: #0D0D12;
+      color: #F7F6F3;
       border-color: #2E3440;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-size: 18px 18px;
     }
 
     .slide-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
       border-bottom: 1.5px solid var(--muted-border);
-      padding-bottom: 14px;
+      padding-bottom: 11px;
+      flex-wrap: wrap;
     }
 
     .slide.cover .slide-top {
-      border-bottom-color: #2A2A35;
+      border-bottom-color: #262632;
     }
 
     .kicker {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.07em;
       text-transform: uppercase;
       color: var(--cobalt);
     }
 
     .slide.cover .kicker {
-      color: #6EA8FF;
+      color: var(--cobalt-light);
+    }
+
+    .top-right-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .time-badge {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
       font-weight: 700;
-      padding: 5px 11px;
+      padding: 4px 10px;
       border-radius: 4px;
       background: var(--obsidian);
-      color: #FFFFFF;
+      color: var(--bg-paper);
       border: 1px solid var(--obsidian);
     }
 
@@ -108,11 +158,30 @@
       border-color: var(--signal);
     }
 
+    .demo-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 4px;
+      background: var(--signal);
+      color: #0A0A0D;
+      text-decoration: none;
+      border: 1px solid var(--signal);
+    }
+
+    .demo-link-btn:hover {
+      filter: brightness(1.08);
+    }
+
     .cover-body {
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 20px;
+      gap: 18px;
       flex: 1;
     }
 
@@ -123,44 +192,76 @@
     }
 
     .cover-title {
-      font-size: clamp(38px, 5vw, 62px);
-      font-weight: 800;
+      font-family: var(--font-display);
+      font-size: clamp(34px, 4.4vw, 56px);
+      font-weight: 700;
       letter-spacing: -0.03em;
-      line-height: 1.05;
+      line-height: 1.06;
       margin: 0;
+      color: #F7F6F3;
     }
 
     .underline-signal {
       text-decoration: underline;
       text-decoration-color: var(--signal);
       text-decoration-thickness: 5px;
-      text-underline-offset: 8px;
+      text-underline-offset: 7px;
     }
 
     .cover-sub {
-      font-size: clamp(18px, 2vw, 24px);
-      color: #D4D4DD;
+      font-size: clamp(16px, 1.75vw, 21px);
+      color: #D4D4DF;
       margin: 0;
-      max-width: 780px;
-      line-height: 1.4;
+      max-width: 920px;
+      line-height: 1.45;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .arch-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 5px 10px;
+      border-radius: 4px;
+      background: #181822;
+      border: 1px solid #32384D;
+      color: #93C5FD;
+    }
+
+    .arch-pill.signal {
+      color: #FFB088;
+      border-color: #5C2B16;
+      background: #21140E;
+    }
+
+    .arch-pill.emerald {
+      color: #6EE7B7;
+      border-color: #14532D;
+      background: #0D2118;
     }
 
     .cover-meta-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
-      margin-top: 8px;
+      margin-top: 4px;
     }
 
     .cover-meta-card {
-      background: #15151C;
+      background: #15151E;
       border: 1px solid #2E3440;
       border-radius: 8px;
-      padding: 14px 16px;
+      padding: 13px 16px;
     }
 
     .cover-meta-label {
-      font-family: 'JetBrains Mono', monospace;
+      font-family: var(--font-mono);
       font-size: 11px;
       text-transform: uppercase;
       color: #9CA3AF;
@@ -174,56 +275,51 @@
     }
 
     .slide-title {
-      font-size: clamp(26px, 3vw, 36px);
-      font-weight: 800;
+      font-family: var(--font-display);
+      font-size: clamp(23px, 2.6vw, 33px);
+      font-weight: 700;
       letter-spacing: -0.025em;
-      margin: 14px 0 16px;
+      margin: 8px 0 4px;
       color: var(--obsidian);
     }
 
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
+      gap: 14px;
       flex: 1;
       align-content: center;
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
     }
 
     .card {
       background: var(--bg-surface);
       border: 1.5px solid var(--border);
       border-radius: 8px;
-      padding: 18px 20px;
+      padding: 15px 18px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
 
     .card.accent-signal { border-left: 5px solid var(--signal); }
-    .card.accent-cobalt { border-left: 5px solid var(--cobalt); }
-    .card.accent-emerald { border-left: 5px solid var(--emerald); }
+    .card.accent-cobalt { border-left: 5px solid #2563EB; }
+    .card.accent-emerald { border-left: 5px solid #059669; }
     .card.accent-dark { border-left: 5px solid var(--obsidian); }
 
     .card-label {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11.5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--cobalt);
     }
 
-    .card.accent-signal .card-label { color: #C23800; }
+    .card.accent-signal .card-label { color: var(--signal); }
     .card.accent-emerald .card-label { color: var(--emerald); }
 
     .card-text {
-      font-size: clamp(14.5px, 1.45vw, 17px);
+      font-size: clamp(13.5px, 1.3vw, 15.8px);
       line-height: 1.45;
       color: var(--obsidian);
       margin: 0;
@@ -231,36 +327,80 @@
 
     .card-list {
       margin: 0;
-      padding-left: 18px;
-      font-size: clamp(14px, 1.35vw, 16px);
-      line-height: 1.5;
+      padding-left: 17px;
+      font-size: clamp(13px, 1.22vw, 15px);
+      line-height: 1.45;
+      color: var(--obsidian);
     }
 
-    .card-list li + li { margin-top: 6px; }
+    .card-list li + li { margin-top: 5px; }
+
+    .pipeline-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--muted-border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--obsidian);
+      flex-wrap: wrap;
+    }
+
+    .pipeline-step {
+      font-weight: 700;
+    }
+
+    .pipeline-arrow {
+      color: var(--signal);
+      font-weight: 700;
+    }
 
     .demo-flow {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 14px;
+      gap: 12px;
+      margin-bottom: 11px;
+    }
+
+    .step-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .step-num {
-      font-family: 'JetBrains Mono', monospace;
+      font-family: var(--font-display);
       font-size: 20px;
-      font-weight: 800;
+      font-weight: 700;
       color: var(--signal);
+      line-height: 1;
+    }
+
+    .chat-quote {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background: var(--bg-subtle);
+      border-radius: 5px;
+      padding: 6px 8px;
+      color: var(--obsidian);
+      border-left: 3px solid var(--cobalt);
     }
 
     .unexpected-box {
-      background: #14141A;
+      background: #13131A;
       color: #F7F6F3;
       border-radius: 8px;
-      padding: 16px 20px;
+      padding: 13px 18px;
+      border: 1px solid #2E3440;
       border-left: 5px solid var(--signal);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .unexpected-box .card-label {
@@ -269,13 +409,36 @@
 
     .unexpected-box .card-text {
       color: #F7F6F3;
+      font-size: clamp(13px, 1.22vw, 15px);
     }
 
-    .metric-big {
-      font-size: clamp(26px, 2.8vw, 34px);
-      font-weight: 800;
+    .metrics-mini-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .metric-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--muted-border);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .metric-num {
+      font-family: var(--font-display);
+      font-size: clamp(18px, 1.9vw, 24px);
+      font-weight: 700;
       color: var(--cobalt);
       line-height: 1.1;
+    }
+
+    .metric-cap {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--slate);
+      margin-top: 2px;
     }
 
     .slide-foot {
@@ -284,47 +447,115 @@
       justify-content: space-between;
       gap: 12px;
       border-top: 1px solid var(--muted-border);
-      padding-top: 12px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11.5px;
+      padding-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
       color: var(--slate);
+      flex-wrap: wrap;
     }
 
     .slide.cover .slide-foot {
-      border-top-color: #2A2A35;
+      border-top-color: #262632;
       color: #9CA3AF;
+    }
+
+    .speaker-note {
+      position: fixed;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(920px, 94vw);
+      background: rgba(16, 16, 22, 0.96);
+      color: #F7F6F3;
+      border: 1px solid #3A3A48;
+      border-left: 4px solid var(--signal);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      z-index: 25;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .speaker-note[hidden] {
+      display: none !important;
+    }
+
+    .speaker-note-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #FFB088;
+      text-transform: uppercase;
+      margin-right: 8px;
     }
 
     .controls {
       position: fixed;
-      bottom: 14px;
+      bottom: 12px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
       align-items: center;
-      gap: 10px;
-      background: rgba(10, 10, 13, 0.92);
-      border: 1px solid #3A3A44;
+      gap: 6px;
+      background: rgba(10, 10, 14, 0.94);
+      border: 1px solid #343442;
       border-radius: 999px;
-      padding: 6px 14px;
+      padding: 6px 12px;
       color: #F7F6F3;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      z-index: 20;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      z-index: 26;
+      max-width: 98vw;
+      overflow-x: auto;
     }
 
     .ctrl-btn {
-      background: #22222C;
+      background: #1E1E28;
       color: #F7F6F3;
-      border: 1px solid #3A3A44;
+      border: 1px solid #383848;
       border-radius: 999px;
-      padding: 5px 12px;
-      font-size: 12px;
+      padding: 5px 11px;
+      font-family: var(--font-mono);
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
 
-    .ctrl-btn:hover { background: var(--signal); color: #0A0A0D; border-color: var(--signal); }
+    .ctrl-btn:hover {
+      background: var(--signal);
+      color: #0A0A0D;
+      border-color: var(--signal);
+    }
+
+    .ctrl-btn.active-pill {
+      background: #2563EB;
+      color: #FFFFFF;
+      border-color: #60A5FA;
+    }
+
+    .ctrl-btn.timer-running {
+      background: #065F46;
+      border-color: #34D399;
+      color: #ECFDF5;
+    }
+
+    .ctrl-btn.timer-warn {
+      background: #9A3412;
+      border-color: #FB923C;
+      color: #FFF7ED;
+    }
+
+    @media (max-width: 860px) {
+      .grid-2, .demo-flow, .cover-meta-grid {
+        grid-template-columns: 1fr;
+      }
+      .slide {
+        aspect-ratio: auto;
+        height: calc(100vh - 92px);
+      }
+    }
 
     @media print {
       @page { size: landscape; margin: 0; }
@@ -333,6 +564,9 @@
         height: auto;
         overflow: visible;
         background: #FFFFFF;
+      }
+      .progress-track, .controls, .speaker-note {
+        display: none !important;
       }
       .deck {
         display: block;
@@ -348,45 +582,60 @@
         border: none;
         border-radius: 0;
         box-shadow: none;
+        overflow: hidden;
         page-break-after: always;
         break-after: page;
       }
-      .controls { display: none !important; }
     }
   </style>
 </head>
 <body>
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
   <main class="deck" aria-label="Apresentação Desafio 02 — Olura">
-    <!-- CAPA -->
+    <!-- ==================== CAPA ==================== -->
     <section class="slide cover active" data-slide="0">
       <div class="slide-top">
-        <span class="kicker">DESAFIO 02 · 16/12/2026 · APRESENTAÇÃO FINAL</span>
-        <span class="time-badge">TOTAL · 8 MINUTOS</span>
+        <span class="kicker">DESAFIO 02 · 16/12/2026 · MODELO DE APRESENTAÇÃO</span>
+        <div class="top-right-badges">
+          <span class="time-badge">8 MINUTOS · PROBLEMA, SOLUÇÃO E DEMO</span>
+        </div>
       </div>
 
       <div class="cover-body">
         <div class="cover-brand">
-          <svg width="56" height="56" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <rect width="64" height="64" rx="10" fill="#18181F" stroke="#3A3A44" stroke-width="2"/>
+          <svg width="60" height="60" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect width="64" height="64" rx="12" fill="#16161F" stroke="#3A3A48" stroke-width="2"/>
             <path d="M 12 32 A 20 20 0 0 1 52 32 L 41 32 A 9 9 0 0 0 23 32 Z" fill="#FF4D00"/>
             <rect x="41" y="27" width="11" height="10" fill="#F7F6F3"/>
             <path d="M 52 40 A 20 20 0 0 1 12 40 L 23 40 A 9 9 0 0 0 41 40 Z" fill="#F7F6F3"/>
           </svg>
           <div>
-            <h1 class="cover-title">Olura — <span class="underline-signal">Foco Diário</span></h1>
+            <h1 class="cover-title">Olura — <span class="underline-signal">Foco &amp; Segundo Cérebro</span></h1>
           </div>
         </div>
+
         <p class="cover-sub">
-          Assistente cognitivo pessoal que filtra a sobrecarga de tarefas, gera briefings diários Top 3 e mantém ideias organizadas com segurança.
+          Assistente cognitivo híbrido que filtra a sobrecarga diária em um <strong>Briefing Top 3</strong>, lembra <strong>com quem, quando e a que horas</strong> são suas reuniões e guarda o que vem à mente com segurança.
         </p>
+
+        <div class="pill-row">
+          <span class="arch-pill signal">DUAL-API: GROQ + GOOGLE GEMINI</span>
+          <span class="arch-pill">NODE.JS 22 + SQLITE WAL (0 DEPS)</span>
+          <span class="arch-pill emerald">SEGUNDO CÉREBRO + GRAFO SVG</span>
+          <span class="arch-pill">MEMÓRIA DE REUNIÕES &amp; COACHING</span>
+          <span class="arch-pill emerald">SKILLS MODULARES + OWASP / LGPD</span>
+        </div>
 
         <div class="cover-meta-grid">
           <div class="cover-meta-card">
             <div class="cover-meta-label">Curso</div>
-            <div class="cover-meta-val">Técnico em IA · CETAM Maués</div>
+            <div class="cover-meta-val">Curso Técnico em IA · CETAM Maués</div>
           </div>
           <div class="cover-meta-card">
-            <div class="cover-meta-label">Dupla</div>
+            <div class="cover-meta-label">Alunos (Dupla)</div>
             <div class="cover-meta-val">Francisco e Rafaela</div>
           </div>
           <div class="cover-meta-card">
@@ -397,47 +646,49 @@
       </div>
 
       <div class="slide-foot">
-        <span>ROTEIRO: 1,5 MIN PROBLEMA · 1,5 MIN SOLUÇÃO · 4,0 MIN DEMO · 1,0 MIN CONCLUSÃO</span>
-        <span>CAPA / 5</span>
+        <span>ESTRUTURA: 1,5 MIN PROBLEMA · 1,5 MIN SOLUÇÃO · 4,0 MIN DEMO AO VIVO · 1,0 MIN CONCLUSÃO</span>
+        <span>ATALHOS: ← → · T (TEMA) · N (ROTEIRO) · F (TELA CHEIA)</span>
       </div>
     </section>
 
-    <!-- SLIDE 1 -->
+    <!-- ==================== SLIDE 1 DE 4 ==================== -->
     <section class="slide" data-slide="1">
       <div>
         <div class="slide-top">
           <span class="kicker">1 DE 4 · PROBLEMA E PÚBLICO</span>
-          <span class="time-badge">1,5 MIN</span>
+          <div class="top-right-badges">
+            <span class="time-badge">1,5 MIN</span>
+          </div>
         </div>
-        <h2 class="slide-title">Por que criamos a Olura?</h2>
+        <h2 class="slide-title">O excesso de tarefas e lembretes soltos trava o início do dia</h2>
       </div>
 
       <div class="grid-2">
         <article class="card accent-signal">
           <div class="card-label">Problema</div>
           <p class="card-text">
-            Profissionais com rotina corrida travam logo cedo diante de dezenas de tarefas dispersas, sem saber o que realmente priorizar.
+            Profissionais com rotina corrida travam logo cedo diante de dezenas de tarefas, reuniões e pensamentos soltos sem saber o que priorizar.
           </p>
         </article>
 
         <article class="card accent-cobalt">
           <div class="card-label">Público-alvo</div>
           <p class="card-text">
-            Profissionais, gestores e estudantes com múltiplas demandas diárias que precisam organizar o dia rapidamente pelo chat.
+            Profissionais, gestores e estudantes com múltiplas demandas diárias que precisam registrar compromissos, nomes e ideias rapidamente pelo chat.
           </p>
         </article>
 
         <article class="card accent-dark">
           <div class="card-label">Hoje, sem o assistente</div>
           <p class="card-text">
-            Anotam recados em vários lugares (WhatsApp, blocos de notas, planilhas), leem listas longas e perdem tempo decidindo por onde começar.
+            Espalham nomes, datas, horários e ideias em vários lugares (WhatsApp, blocos de notas, planilhas) e gastam energia decidindo por onde começar.
           </p>
         </article>
 
         <article class="card accent-emerald">
           <div class="card-label">Por que importa</div>
           <p class="card-text">
-            A sobrecarga cognitiva gera procrastinação, esquecimento de compromissos urgentes e desgaste mental já no início do dia.
+            A sobrecarga cognitiva causa paralisia por análise, esquecimento de reuniões importantes e desgaste mental já nas primeiras horas da manhã.
           </p>
         </article>
       </div>
@@ -448,176 +699,256 @@
       </div>
     </section>
 
-    <!-- SLIDE 2 -->
+    <!-- ==================== SLIDE 2 DE 4 ==================== -->
     <section class="slide" data-slide="2">
       <div>
         <div class="slide-top">
           <span class="kicker">2 DE 4 · SOLUÇÃO PROPOSTA</span>
-          <span class="time-badge">1,5 MIN</span>
+          <div class="top-right-badges">
+            <span class="time-badge">1,5 MIN</span>
+          </div>
         </div>
-        <h2 class="slide-title">Como a Olura resolve esse problema</h2>
+        <h2 class="slide-title">Olura: Briefing Top 3, Memória Conversacional e Segundo Cérebro</h2>
       </div>
 
       <div class="grid-2">
         <article class="card accent-signal">
           <div class="card-label">Nome e objetivo</div>
           <p class="card-text">
-            <strong>Olura</strong> — transforma mensagens soltas em um <strong>Briefing Diário Top 3</strong> claro e mantém a agenda sincronizada sem sobrecarga.
+            <strong>Olura</strong> — organiza o dia em um <strong>Briefing Top 3</strong>, lembra <strong>com quem, data e hora</strong> você vai se reunir e captura ideias que vêm à mente sem poluir o foco imediato.
           </p>
         </article>
 
         <article class="card accent-cobalt">
-          <div class="card-label">Persona e tom</div>
+          <div class="card-label">Persona e tom dinâmico</div>
           <p class="card-text">
-            Objetiva, acolhedora e serena; fala em frases curtas, sem jargões técnicos, e nunca inventa compromissos inexistentes (<strong>RNF06</strong>).
+            Serena, acolhedora e conversacional (<strong>memória multi-turno + coaching</strong>); fala de forma natural e direta sem jamais inventar tarefas (<strong>RNF06</strong>).
           </p>
         </article>
 
         <article class="card accent-emerald">
-          <div class="card-label">3 Funcionalidades principais</div>
+          <div class="card-label">Funcionalidades principais</div>
           <ul class="card-list">
-            <li><strong>Briefing Top 3 + Modo Foco (RN02):</strong> destaca 3 prioridades e separa a fila secundária.</li>
-            <li><strong>Segundo Cérebro &amp; Grafo:</strong> guarda ideias soltas e converte em tarefa com 1 clique.</li>
-            <li><strong>Segurança LGPD &amp; RN03:</strong> bloqueia CPF/senhas e exige confirmação antes de excluir ou remarcar.</li>
+            <li><strong>Top 3 + Carga Cognitiva (RN02):</strong> medidor ativo <code>3 / 3</code>, Modo Foco e pausa rápida (<code>⏸</code>).</li>
+            <li><strong>Memória &amp; Segundo Cérebro:</strong> guarda participantes (<code>👤</code>), horários e notas soltas conectadas em <strong>Grafo SVG</strong>.</li>
+            <li><strong>Skills &amp; Segurança (RN01/RN03):</strong> skills automáticas, bloqueio LGPD (CPF/senha) e confirmação humana.</li>
           </ul>
         </article>
 
         <article class="card accent-dark">
-          <div class="card-label">Plataforma escolhida</div>
+          <div class="card-label">Plataforma e por quê</div>
           <p class="card-text">
-            <strong>Node.js 22 + SQLite</strong> com arquitetura <strong>Dual-API (Groq + Gemini)</strong> e regras determinísticas, garantindo baixa latência (~1,2s) e <strong>Plano B automático</strong> se uma API falhar.
+            <strong>Node.js 22 + SQLite WAL</strong> (zero dependências externas) com <strong>Dual-API Groq + Gemini</strong>, unindo velocidade (~1,2s), persistência local, Docker endurecido e <strong>Plano B automático</strong>.
           </p>
         </article>
       </div>
 
+      <div class="pipeline-bar" aria-label="Fluxo arquitetural da Olura">
+        <span class="pipeline-step">1. Guarda LGPD &amp; OWASP</span>
+        <span class="pipeline-arrow">→</span>
+        <span class="pipeline-step">2. Groq NLU + Participantes</span>
+        <span class="pipeline-arrow">→</span>
+        <span class="pipeline-step">3. Skills + Grafo Semântico</span>
+        <span class="pipeline-arrow">→</span>
+        <span class="pipeline-step">4. Gemini Síntese (Plano B Groq)</span>
+        <span class="pipeline-arrow">→</span>
+        <span class="pipeline-step">5. SQLite WAL + UI</span>
+      </div>
+
       <div class="slide-foot">
-        <span>NOME DO ASSISTENTE: OLURA · ZERO DEPENDÊNCIAS EXTERNAS</span>
+        <span>NOME DO ASSISTENTE: OLURA · ARQUITETURA HÍBRIDA EM 3 CAMADAS</span>
         <span>SLIDE 2 DE 4</span>
       </div>
     </section>
 
-    <!-- SLIDE 3 -->
+    <!-- ==================== SLIDE 3 DE 4 ==================== -->
     <section class="slide" data-slide="3">
       <div>
         <div class="slide-top">
           <span class="kicker">3 DE 4 · DEMONSTRAÇÃO PRÁTICA</span>
-          <span class="time-badge">4,0 MIN</span>
+          <div class="top-right-badges">
+            <a id="openLiveDemoLink" class="demo-link-btn" href="/" target="_blank" rel="noopener">Abrir Olura ao Vivo ↗</a>
+            <span class="time-badge">4,0 MIN</span>
+          </div>
         </div>
-        <h2 class="slide-title">Fluxo completo ao vivo + Pergunta inesperada</h2>
+        <h2 class="slide-title">Jornada ao vivo: reunião, pensamento solto, briefing e imprevisto</h2>
       </div>
 
       <div>
-        <div class="card accent-dark" style="margin-bottom: 14px; padding: 12px 18px;">
-          <div class="card-label">Cenário da demonstração (http://127.0.0.1:3030)</div>
-          <p class="card-text">
-            Uma profissional inicia o dia com 5 pendências, pede seu briefing, confere o painel de prioridades e envia um pedido fora do domínio.
-          </p>
-        </div>
-
         <div class="demo-flow">
           <article class="card accent-signal">
-            <div class="step-num">01</div>
-            <div class="card-label">Usuário diz</div>
-            <p class="card-text">Cumprimenta com <em>"Oi"</em> e clica em <strong>Gerar meu briefing de hoje</strong>.</p>
+            <div class="step-head">
+              <div class="card-label">1. Usuário diz</div>
+              <span class="step-num">01</span>
+            </div>
+            <div class="chat-quote">"Anota reunião com João amanhã às 16h"</div>
+            <div class="chat-quote">"Me veio na mente: levar contrato impresso para a Ana"</div>
+            <p class="card-text">Depois pergunta: <em>"Com quem tenho reunião amanhã e o que me veio à mente?"</em></p>
           </article>
 
           <article class="card accent-cobalt">
-            <div class="step-num">02</div>
-            <div class="card-label">Olura responde</div>
-            <p class="card-text">Entrega o <strong>Top 3 Prioridades</strong>, exibe o medidor <strong>3 / 3</strong> e botões de copiar + CSAT.</p>
+            <div class="step-head">
+              <div class="card-label">2. Assistente responde</div>
+              <span class="step-num">02</span>
+            </div>
+            <p class="card-text">
+              Salva <strong>👤 João · amanhã · 16:00</strong> na agenda, registra a nota no <strong>Segundo Cérebro</strong>, responde lembrando nome/hora/ideia e gera o <strong>Briefing Top 3</strong>.
+            </p>
           </article>
 
           <article class="card accent-emerald">
-            <div class="step-num">03</div>
-            <div class="card-label">Resultado</div>
-            <p class="card-text">Usuária sabe o que fazer primeiro, vê o <strong>Grafo Semântico</strong> e converte ideias em tarefas.</p>
+            <div class="step-head">
+              <div class="card-label">3. Resultado atendido</div>
+              <span class="step-num">03</span>
+            </div>
+            <p class="card-text">
+              Painel lateral atualizado (<code>FOCO 3 / 3</code>), modal <strong>Segundo Cérebro &amp; Grafo SVG</strong> conectando ideias às tarefas (<code>+ Tarefa</code>) e painel de <strong>Métricas + CSAT</strong>.
+            </p>
           </article>
         </div>
 
         <div class="unexpected-box">
-          <div class="card-label">Pergunta inesperada (fora do escopo)</div>
+          <div class="card-label">Pergunta inesperada (fora do previsto)</div>
           <p class="card-text">
-            Usuário digita: <em>"Faça um roteiro turístico de Maués"</em> → A Olura detecta <strong>fora_escopo</strong> sem alucinar e oferece botões rápidos para <strong>salvar no Segundo Cérebro</strong> ou voltar ao <strong>Briefing / Modo Foco</strong>.
+            Usuário envia: <strong>"Faça um roteiro turístico de Maués"</strong> → A Olura classifica como <code>fora_escopo</code> sem alucinar nem cair em erro genérico, explica seu foco e exibe botões de 1 clique para <strong>💡 Salvar como ideia no Segundo Cérebro</strong> ou voltar ao <strong>📋 Briefing / 🎯 Modo Foco</strong>.
           </p>
         </div>
       </div>
 
       <div class="slide-foot">
-        <span>PLANO B DE DEMO: PRINTS E SERVIDOR LOCAL EM SQLITE</span>
+        <span>NOME DO ASSISTENTE: OLURA · PLANO B DE DEMO: SERVIDOR LOCAL :3030 + PRINTS</span>
         <span>SLIDE 3 DE 4</span>
       </div>
     </section>
 
-    <!-- SLIDE 4 -->
+    <!-- ==================== SLIDE 4 DE 4 ==================== -->
     <section class="slide" data-slide="4">
       <div>
         <div class="slide-top">
           <span class="kicker">4 DE 4 · CONSIDERAÇÃO FINAL</span>
-          <span class="time-badge">1,0 MIN</span>
+          <div class="top-right-badges">
+            <span class="time-badge">1,0 MIN</span>
+          </div>
         </div>
-        <h2 class="slide-title">Aprendizados, métricas e próximos passos</h2>
+        <h2 class="slide-title">Balanço honesto, métricas verificadas e evolução futura</h2>
       </div>
 
       <div class="grid-2">
         <article class="card accent-emerald">
           <div class="card-label">Funcionou bem</div>
           <p class="card-text">
-            Arquitetura <strong>Dual-API (Groq + Gemini) com Plano B automático</strong> e guarda determinística (LGPD, confirmação <strong>RN03</strong> e anti-alucinação <strong>RNF06</strong>).
+            Combinação <strong>Dual-API (Groq + Gemini) com Plano B automático</strong>, memória conversacional (nomes, horários e Segundo Cérebro) e travas determinísticas (<strong>LGPD, RN03 e RNF06</strong>).
           </p>
         </article>
 
         <article class="card accent-signal">
-          <div class="card-label">Dificuldade</div>
+          <div class="card-label">Dificuldade enfrentada</div>
           <p class="card-text">
-            Evitar que pedidos fora de escopo caíssem em fallback genérico e garantir que o Segundo Cérebro persistisse ao iniciar uma nova conversa.
+            Deixar o diálogo natural sem permitir que o LLM inventasse tarefas, tratar pedidos fora de escopo sem cair em fallback genérico e preservar o Segundo Cérebro ao reiniciar a conversa.
           </p>
         </article>
 
         <article class="card accent-cobalt">
           <div class="card-label">Resultado dos testes</div>
-          <div class="metric-big">15 / 15 · 100%</div>
+          <div class="metrics-mini-row">
+            <div class="metric-box">
+              <div class="metric-num">15/15</div>
+              <div class="metric-cap">APIS REAIS (100%)</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-num">19/19</div>
+              <div class="metric-cap">UNITÁRIOS MOCK</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-num">13/13</div>
+              <div class="metric-cap">OWASP &amp; SQLITE</div>
+            </div>
+          </div>
           <p class="card-text">
-            Casos <strong>TC01–TC15</strong> aprovados nas APIs reais (latência média <strong>1.206 ms</strong>), mais <strong>16/16</strong> unitários e <strong>12/12</strong> de segurança OWASP.
+            Latência média <strong>1,2s–2,6s</strong> com failover automático de cota e pipeline CI/CD (Gitleaks + Trivy).
           </p>
         </article>
 
         <article class="card accent-dark">
           <div class="card-label">Melhoria futura</div>
           <p class="card-text">
-            Integrar sincronização opcional com <strong>Google Calendar</strong> e alertas proativos de check-out ao fim do expediente.
+            Sincronização bidirecional opcional com <strong>Google Calendar</strong>, notificações proativas de check-out ao fim do expediente e captura rápida por áudio.
           </p>
         </article>
       </div>
 
       <div class="slide-foot">
-        <span>OBRIGADO! · PERGUNTAS ABERTAS · OLURA (FRANCISCO E RAFAELA)</span>
+        <span>NOME DO ASSISTENTE: OLURA · OBRIGADO! · ABERTO PARA PERGUNTAS</span>
         <span>SLIDE 4 DE 4</span>
       </div>
     </section>
   </main>
 
+  <aside id="speakerNoteBox" class="speaker-note" hidden aria-live="polite">
+    <span class="speaker-note-tag" id="speakerNoteTitle">ROTEIRO</span>
+    <span id="speakerNoteText"></span>
+  </aside>
+
   <nav class="controls" aria-label="Controles da apresentação">
-    <button class="ctrl-btn" type="button" onclick="prevSlide()">← Anterior</button>
-    <span id="slideCounter">Capa (1 / 5)</span>
-    <button class="ctrl-btn" type="button" onclick="nextSlide()">Próximo →</button>
-    <button class="ctrl-btn" type="button" onclick="toggleFullscreen()">Tela cheia (F)</button>
-    <button class="ctrl-btn" type="button" onclick="window.print()">Salvar PDF</button>
+    <button class="ctrl-btn" type="button" onclick="prevSlide()" title="Slide anterior (←)">←</button>
+    <button class="ctrl-btn slide-jump" type="button" data-idx="0" onclick="showSlide(0)">Capa</button>
+    <button class="ctrl-btn slide-jump" type="button" data-idx="1" onclick="showSlide(1)">1·Problema</button>
+    <button class="ctrl-btn slide-jump" type="button" data-idx="2" onclick="showSlide(2)">2·Solução</button>
+    <button class="ctrl-btn slide-jump" type="button" data-idx="3" onclick="showSlide(3)">3·Demo</button>
+    <button class="ctrl-btn slide-jump" type="button" data-idx="4" onclick="showSlide(4)">4·Final</button>
+    <button class="ctrl-btn" type="button" onclick="nextSlide()" title="Próximo slide (→)">→</button>
+    <button class="ctrl-btn" type="button" id="timerBtn" onclick="toggleTimer()" ondblclick="resetTimer()" title="Clique: iniciar/pausar 8 min (R) · Duplo clique: zerar">⏱ 08:00</button>
+    <button class="ctrl-btn" type="button" id="notesBtn" onclick="toggleNotes()" title="Mostrar/ocultar dica de fala da dupla (N)">Roteiro (N)</button>
+    <button class="ctrl-btn" type="button" id="themeBtn" onclick="toggleDeckTheme()" title="Alternar tema Claro/Escuro (T)">Tema</button>
+    <button class="ctrl-btn" type="button" onclick="toggleFullscreen()" title="Tela cheia (F)">Tela cheia</button>
+    <button class="ctrl-btn" type="button" onclick="window.print()" title="Exportar slides em PDF paisagem">PDF</button>
   </nav>
 
   <script>
+    const SPEAKER_NOTES = [
+      'Apresentem a dupla (Francisco e Rafaela) e resumam em 15s: a Olura transforma a bagunça mental do dia em 3 prioridades claras e guarda tudo que vem à mente.',
+      'Contem como história curta (1,5 min): quem acorda cheio de mensagens no WhatsApp e notas soltas perde tempo decidindo por onde começar e esquece horários/nomes de reuniões.',
+      'Destaquem o diferencial técnico (1,5 min): Dual-API Groq + Gemini com Plano B automático, memória de participantes/datas, Segundo Cérebro com Grafo SVG e travas LGPD/RN03.',
+      'Demonstração ao vivo (4,0 min): 1) Dê "Oi"; 2) Agende reunião com João amanhã às 16h; 3) Diga "Me veio na mente: ..."; 4) Pergunte com quem é a reunião; 5) Abra o Grafo; 6) Faça a pergunta inesperada do roteiro turístico de Maués.',
+      'Fechamento honesto (1,0 min): citem o desafio real de unir conversa dinâmica sem alucinar dados, mostrem os 100% nos testes reais/unitários/OWASP, agradeçam ao Prof. Maik e abram para perguntas.'
+    ];
+
     const slides = Array.from(document.querySelectorAll('.slide'));
-    const counter = document.getElementById('slideCounter');
+    const jumps = Array.from(document.querySelectorAll('.slide-jump'));
+    const progressFill = document.getElementById('progressFill');
+    const noteBox = document.getElementById('speakerNoteBox');
+    const noteTitle = document.getElementById('speakerNoteTitle');
+    const noteText = document.getElementById('speakerNoteText');
     let current = 0;
+
+    const demoLink = document.getElementById('openLiveDemoLink');
+    if (demoLink) {
+      demoLink.href = window.location.protocol === 'file:' ? '../prototipo/prototipo_olura.html' : '/';
+    }
 
     function showSlide(index) {
       current = Math.max(0, Math.min(slides.length - 1, index));
       slides.forEach((s, i) => s.classList.toggle('active', i === current));
-      const labels = ['Capa', 'Slide 1', 'Slide 2', 'Slide 3', 'Slide 4'];
-      counter.textContent = labels[current] + ' (' + (current + 1) + ' / ' + slides.length + ')';
+      jumps.forEach((btn, i) => btn.classList.toggle('active-pill', i === current));
+      if (progressFill) {
+        progressFill.style.width = (((current + 1) / slides.length) * 100) + '%';
+      }
+      const labels = ['CAPA', 'SLIDE 1 · 1,5 MIN', 'SLIDE 2 · 1,5 MIN', 'SLIDE 3 · 4,0 MIN', 'SLIDE 4 · 1,0 MIN'];
+      if (noteTitle) noteTitle.textContent = 'DICA DE FALA (' + labels[current] + '):';
+      if (noteText) noteText.textContent = SPEAKER_NOTES[current] || '';
     }
 
     function nextSlide() { showSlide(current + 1); }
     function prevSlide() { showSlide(current - 1); }
+
+    function toggleNotes() {
+      if (!noteBox) return;
+      noteBox.hidden = !noteBox.hidden;
+    }
+
+    function toggleDeckTheme() {
+      document.body.classList.toggle('dark-deck');
+    }
 
     function toggleFullscreen() {
       if (!document.fullscreenElement) {
@@ -627,6 +958,48 @@
       }
     }
 
+    let remainingSec = 8 * 60;
+    let timerHandle = null;
+
+    function renderTimer() {
+      const btn = document.getElementById('timerBtn');
+      if (!btn) return;
+      const mins = String(Math.floor(remainingSec / 60)).padStart(2, '0');
+      const secs = String(remainingSec % 60).padStart(2, '0');
+      btn.textContent = '⏱ ' + mins + ':' + secs;
+      btn.classList.toggle('timer-running', Boolean(timerHandle) && remainingSec > 60);
+      btn.classList.toggle('timer-warn', Boolean(timerHandle) && remainingSec <= 60);
+    }
+
+    function toggleTimer() {
+      if (timerHandle) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+        renderTimer();
+        return;
+      }
+      timerHandle = setInterval(() => {
+        if (remainingSec > 0) {
+          remainingSec -= 1;
+          renderTimer();
+        } else {
+          clearInterval(timerHandle);
+          timerHandle = null;
+          renderTimer();
+        }
+      }, 1000);
+      renderTimer();
+    }
+
+    function resetTimer() {
+      if (timerHandle) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+      }
+      remainingSec = 8 * 60;
+      renderTimer();
+    }
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
         e.preventDefault();
@@ -634,12 +1007,21 @@
       } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
         e.preventDefault();
         prevSlide();
+      } else if (e.key >= '1' && e.key <= '5') {
+        showSlide(Number(e.key) - 1);
       } else if (e.key === 'f' || e.key === 'F') {
         toggleFullscreen();
+      } else if (e.key === 'n' || e.key === 'N') {
+        toggleNotes();
+      } else if (e.key === 't' || e.key === 'T') {
+        toggleDeckTheme();
+      } else if (e.key === 'r' || e.key === 'R') {
+        toggleTimer();
       }
     });
 
     showSlide(0);
+    renderTimer();
   </script>
 </body>
 </html>

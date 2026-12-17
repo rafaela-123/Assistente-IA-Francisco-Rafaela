@@ -1437,7 +1437,12 @@
 
           const when = document.createElement('span');
           const ctxTag = '[' + String(t.contexto || 'trabalho').toUpperCase() + ']';
-          when.textContent = ctxTag + ' · ' + (t.data || 'sem data') + (t.horario ? ' · ' + t.horario : '');
+          when.textContent =
+            ctxTag +
+            ' · ' +
+            (t.data || 'sem data') +
+            (t.horario ? ' · ' + t.horario : '') +
+            (t.participante ? ' · 👤 ' + t.participante : '');
           meta.appendChild(when);
 
           if (!isDone) {
@@ -1493,7 +1498,7 @@
 
       if (ordered.length === 0) {
         const empty = document.createElement('div');
-        empty.className = 'task-empty';
+        empty.className = 'sidebar-empty';
         empty.textContent = 'Nenhuma ideia capturada ainda.';
         box.appendChild(empty);
         return;
@@ -2032,7 +2037,7 @@
       wrap.textContent = '';
       if (nodes.length === 0) {
         const empty = document.createElement('div');
-        empty.className = 'task-empty';
+        empty.className = 'sidebar-empty';
         empty.style.padding = '24px';
         empty.textContent = 'Nenhum nó disponível no grafo ainda.';
         wrap.appendChild(empty);

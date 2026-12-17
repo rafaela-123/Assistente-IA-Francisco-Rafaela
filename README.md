@@ -22,6 +22,7 @@ A **Olura** é um assistente cognitivo pessoal projetado para gerar **briefings 
 - [Etapa 6 — Integrações, APIs, Plano B e Auditoria](docs/07-integracoes.md)
 - [Etapa 7 — Interface, Jornada e Acessibilidade (UI/UX)](docs/08-interface.md) · [Protótipo navegável](docs/prototipo/prototipo_olura.html)
 - [Etapa 8 — Testes, Métricas e Qualidade](docs/09-testes.md)
+- [Apresentação Final — Desafio 02 (Slides 16:9)](docs/apresentacao/slides_olura.html) *(também servida em `http://127.0.0.1:3030/slides`)*
 
 ## Roadmap das entregas (Desafios 01 e 02)
 
@@ -43,7 +44,7 @@ A **Olura** é um assistente cognitivo pessoal projetado para gerar **briefings 
 Requer **Node.js 22+** (zero dependências externas) ou **Docker**:
 
 1. Copie `.env.example` para `.env` e preencha `GROQ_API_KEY` e `GEMINI_API_KEY` (`.env`, `data/` e `logs/` são ignorados pelo `.gitignore`).
-2. Rode os **testes de sintaxe, 18 testes unitários mockados e 12 testes de segurança OWASP/SQLite** (100% offline):
+2. Rode os **testes de sintaxe, 19 testes unitários mockados e 13 testes de segurança OWASP/SQLite** (100% offline):
    ```bash
    npm run check:all
    ```
@@ -73,5 +74,5 @@ Publique a **Olura** em produção gratuita com HTTPS público em 1 minuto usand
 
 ## Pipelines CI/CD e Segurança
 
-- **CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** verificação de sintaxe, bloqueio de `.env` versionado, **18 testes unitários mockados** (`npm run test:unit`), **12 testes de segurança OWASP & SQLite** (`CSP`, `X-Frame-Options`, `CSRF`, `413` body limit, `429` rate-limit, `HttpOnly/SameSite=Strict`, anti path-traversal, LGPD, OWASP LLM, `/api/brain`, `/api/graph` e validação CSAT), varredura de segredos (**Gitleaks**), scan de imagem (**Trivy**) e smoke test de container endurecido.
+- **CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** verificação de sintaxe, bloqueio de `.env` versionado, **19 testes unitários mockados** (`npm run test:unit`), **13 testes de segurança OWASP & SQLite** (`CSP`, `X-Frame-Options`, `CSRF`, `413` body limit, `429` rate-limit, `HttpOnly/SameSite=Strict`, anti path-traversal, LGPD, OWASP LLM, `/api/brain`, `/api/graph` e validação CSAT), varredura de segredos (**Gitleaks**), scan de imagem (**Trivy**) e smoke test de container endurecido.
 - **CD ([.github/workflows/cd-prod-sim.yml](.github/workflows/cd-prod-sim.yml)):** restrito à branch `main`, executa portão obrigatório de qualidade/segurança (`npm run check:all`), gera imagem de release por SHA, valida container endurecido e aciona o Deploy Hook no Render (`RENDER_DEPLOY_HOOK_URL`, quando configurado).

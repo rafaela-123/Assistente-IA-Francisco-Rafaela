@@ -13,6 +13,7 @@ WORKDIR /app
 COPY --chown=node:node package.json ./
 COPY --chown=node:node app ./app
 COPY --chown=node:node docs/prototipo ./docs/prototipo
+COPY --chown=node:node docs/apresentacao ./docs/apresentacao
 
 RUN mkdir -p /app/data && chown -R node:node /app/data
 

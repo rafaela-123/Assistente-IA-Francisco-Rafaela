@@ -23,7 +23,8 @@ export class OluraStore {
         updated_at TEXT NOT NULL,
         fallback_count INTEGER NOT NULL DEFAULT 0,
         pending_confirmation TEXT,
-        pending_slot TEXT
+        pending_slot TEXT,
+        chat_history TEXT NOT NULL DEFAULT '[]'
       );
 
       CREATE TABLE IF NOT EXISTS tasks (
@@ -31,6 +32,7 @@ export class OluraStore {
         id TEXT NOT NULL,
         pos INTEGER NOT NULL,
         titulo TEXT NOT NULL,
+        participante TEXT,
         data TEXT,
         horario TEXT,
         prioridade TEXT NOT NULL,
@@ -78,6 +80,15 @@ export class OluraStore {
       );
     `);
 
+    const sessionCols = this.db.prepare('PRAGMA table_info(sessions)').all();
+    if (!sessionCols.some((c) => c.name === 'chat_history')) {
+      this.db.exec("ALTER TABLE sessions ADD COLUMN chat_history TEXT NOT NULL DEFAULT '[]'");
+    }
+    const taskCols = this.db.prepare('PRAGMA table_info(tasks)').all();
+    if (!taskCols.some((c) => c.name === 'participante')) {
+      this.db.exec('ALTER TABLE tasks ADD COLUMN participante TEXT');
+    }
+
     this.purgeExpiredSessions(7);
   }
 
@@ -88,13 +99,15 @@ export class OluraStore {
 
   loadSession(sid) {
     const row = this.db
-      .prepare('SELECT sid, fallback_count, pending_confirmation, pending_slot FROM sessions WHERE sid = ?')
+      .prepare('SELECT sid, fallback_count, pending_confirmation, pending_slot, chat_history FROM sessions WHERE sid = ?')
       .get(sid);
 
     if (!row) return null;
 
     const tasks = this.db
-      .prepare('SELECT id, titulo, data, horario, prioridade, contexto, status FROM tasks WHERE sid = ? ORDER BY pos ASC')
+      .prepare(
+        'SELECT id, titulo, participante, data, horario, prioridade, contexto, status FROM tasks WHERE sid = ? ORDER BY pos ASC'
+      )
       .all(sid);
 
     const brainRows = this.db
@@ -133,6 +146,7 @@ export class OluraStore {
 
     let pendingConfirmation = null;
     let pendingSlot = null;
+    let history = [];
     try {
       pendingConfirmation = row.pending_confirmation ? JSON.parse(row.pending_confirmation) : null;
     } catch {
@@ -143,11 +157,18 @@ export class OluraStore {
     } catch {
       pendingSlot = null;
     }
+    try {
+      const parsedHist = row.chat_history ? JSON.parse(row.chat_history) : [];
+      history = Array.isArray(parsedHist) ? parsedHist : [];
+    } catch {
+      history = [];
+    }
 
     return {
       tasks,
       brainNodes,
       auditLogs,
+      history,
       fallbackCount: Number(row.fallback_count || 0),
       pendingConfirmation,
       pendingSlot,
@@ -160,13 +181,14 @@ export class OluraStore {
     try {
       this.db
         .prepare(
-          `INSERT INTO sessions (sid, created_at, updated_at, fallback_count, pending_confirmation, pending_slot)
-           VALUES (?, ?, ?, ?, ?, ?)
+          `INSERT INTO sessions (sid, created_at, updated_at, fallback_count, pending_confirmation, pending_slot, chat_history)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(sid) DO UPDATE SET
              updated_at = excluded.updated_at,
              fallback_count = excluded.fallback_count,
              pending_confirmation = excluded.pending_confirmation,
-             pending_slot = excluded.pending_slot`
+             pending_slot = excluded.pending_slot,
+             chat_history = excluded.chat_history`
         )
         .run(
           sid,
@@ -174,13 +196,14 @@ export class OluraStore {
           now,
           Number(engine.fallbackCount || 0),
           JSON.stringify(engine.pendingConfirmation || null),
-          JSON.stringify(engine.pendingSlot || null)
+          JSON.stringify(engine.pendingSlot || null),
+          JSON.stringify(Array.isArray(engine.history) ? engine.history.slice(-12) : [])
         );
 
       this.db.prepare('DELETE FROM tasks WHERE sid = ?').run(sid);
       const insertTask = this.db.prepare(
-        `INSERT INTO tasks (sid, id, pos, titulo, data, horario, prioridade, contexto, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO tasks (sid, id, pos, titulo, participante, data, horario, prioridade, contexto, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       );
       const tasks = Array.isArray(engine.tasks) ? engine.tasks : [];
       tasks.forEach((t, idx) => {
@@ -189,6 +212,7 @@ export class OluraStore {
           String(t.id),
           idx,
           String(t.titulo || 'Nova tarefa'),
+          t.participante ?? null,
           t.data ?? null,
           t.horario ?? null,
           String(t.prioridade || 'normal'),
@@ -255,13 +279,14 @@ export class OluraStore {
     try {
       this.db
         .prepare(
-          `INSERT INTO sessions (sid, created_at, updated_at, fallback_count, pending_confirmation, pending_slot)
-           VALUES (?, ?, ?, 0, 'null', 'null')
+          `INSERT INTO sessions (sid, created_at, updated_at, fallback_count, pending_confirmation, pending_slot, chat_history)
+           VALUES (?, ?, ?, 0, 'null', 'null', '[]')
            ON CONFLICT(sid) DO UPDATE SET
              updated_at = excluded.updated_at,
              fallback_count = 0,
              pending_confirmation = 'null',
-             pending_slot = 'null'`
+             pending_slot = 'null',
+             chat_history = '[]'`
         )
         .run(sid, now, now);
 
@@ -269,8 +294,8 @@ export class OluraStore {
       this.db.prepare('DELETE FROM tasks WHERE sid = ?').run(sid);
 
       const insertTask = this.db.prepare(
-        `INSERT INTO tasks (sid, id, pos, titulo, data, horario, prioridade, contexto, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO tasks (sid, id, pos, titulo, participante, data, horario, prioridade, contexto, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       );
       (initialTasks || []).forEach((t, idx) => {
         insertTask.run(
@@ -278,6 +303,7 @@ export class OluraStore {
           String(t.id),
           idx,
           String(t.titulo || 'Nova tarefa'),
+          t.participante ?? null,
           t.data ?? null,
           t.horario ?? null,
           String(t.prioridade || 'normal'),
