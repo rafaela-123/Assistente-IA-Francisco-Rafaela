@@ -1,6 +1,6 @@
 /**
  * Testes unitários 100% offline do motor OluraEngine usando mock determinístico de fetch
- * Cobre 16 cenários críticos (NLU, Plano B cruzado, Segundo Cérebro, Grafo, Skills, RN03, LGPD, OWASP)
+ * Cobre 18 cenários críticos (NLU, Plano B cruzado, Segundo Cérebro, Grafo, Skills, Coaching, RN03, LGPD, OWASP)
  */
 import assert from 'node:assert/strict';
 import { OluraEngine, createInitialTasks } from '../app/olura-engine.mjs';
@@ -39,6 +39,21 @@ function classifyMock(userPrompt) {
       },
       entropia: 'baixa',
       justificativa_decisao: 'mock: compromisso sem horário',
+    };
+  }
+  if (/reuni[aã]o\s+com\s+jo[aã]o/i.test(userPrompt)) {
+    return {
+      intent: 'adicionar_tarefa',
+      entidades: {
+        titulo: 'Reunião com João',
+        participante: 'João',
+        data: 'amanhã',
+        horario: '16:00',
+        prioridade: 'alta',
+        contexto: 'trabalho',
+      },
+      entropia: 'baixa',
+      justificativa_decisao: 'mock: reunião com participante',
     };
   }
   if (/anota/i.test(userPrompt)) {
@@ -93,6 +108,29 @@ function classifyMock(userPrompt) {
       entidades: {},
       entropia: 'baixa',
       justificativa_decisao: 'mock: roteiro turístico fora do escopo de produtividade',
+    };
+  }
+  if (/reuni[aã]o\s+com\s+jo[aã]o/i.test(userPrompt)) {
+    return {
+      intent: 'adicionar_tarefa',
+      entidades: {
+        titulo: 'Reunião com João',
+        participante: 'João',
+        data: 'amanhã',
+        horario: '16:00',
+        prioridade: 'alta',
+        contexto: 'trabalho',
+      },
+      entropia: 'baixa',
+      justificativa_decisao: 'mock: reunião com participante',
+    };
+  }
+  if (/com\s+quem\s+[eé]\s+minha\s+reuni[aã]o|como\s+posso\s+focar/i.test(userPrompt)) {
+    return {
+      intent: 'conversa_coaching',
+      entidades: {},
+      entropia: 'baixa',
+      justificativa_decisao: 'mock: consulta conversacional sobre participantes/foco',
     };
   }
   return {
@@ -376,7 +414,31 @@ async function run() {
     assert.match(res.reply, /Segundo Cérebro/i);
   });
 
-  console.log(`\n=== TESTES UNITÁRIOS (MOCK): ${passed}/16 PASSARAM ===`);
+  await test('17. Lembra participante, data e hora na reunião e responde dinamicamente via conversa_coaching', async () => {
+    const eng = makeEngine();
+    const addRes = await eng.handleMessage('Anota reunião com João amanhã às 16h');
+    assert.equal(addRes.audit.intent, 'adicionar_tarefa');
+    const added = addRes.tasks.find((t) => /João/i.test(t.titulo));
+    assert.ok(added);
+    assert.equal(added.participante, 'João');
+    assert.equal(added.data, 'amanhã');
+    assert.equal(added.horario, '16:00');
+
+    const chatRes = await eng.handleMessage('Com quem é minha reunião amanhã?');
+    assert.equal(chatRes.audit.intent, 'conversa_coaching');
+    assert.equal(chatRes.audit.status, 'ok');
+    assert.ok(eng.history.length >= 4);
+  });
+
+  await test('18. Captura coisas que vêm à mente ("Me veio na mente...") direto no Segundo Cérebro', async () => {
+    const eng = makeEngine();
+    const res = await eng.handleMessage('Me veio na mente: comprar presente para a Maria sexta');
+    assert.equal(res.audit.intent, 'capturar_ideia');
+    assert.equal(res.brainNodes.length, 1);
+    assert.match(res.brainNodes[0].rawInput, /Maria/i);
+  });
+
+  console.log(`\n=== TESTES UNITÁRIOS (MOCK): ${passed}/18 PASSARAM ===`);
 }
 
 run().catch((err) => {

@@ -251,9 +251,29 @@ export class OluraEngine {
     this.tasks = config.initialTasks ? structuredClone(config.initialTasks) : createInitialTasks();
     this.brainNodes = Array.isArray(config.brainNodes) ? structuredClone(config.brainNodes) : [];
     this.auditLogs = [];
+    this.history = [];
     this.fallbackCount = 0;
     this.pendingConfirmation = null;
     this.pendingSlot = config.pendingSlot || null;
+  }
+
+  pushHistory(userMessage, aiReply) {
+    if (!userMessage || !aiReply) return;
+    this.history.push(
+      { role: 'user', text: String(userMessage).slice(0, 300) },
+      { role: 'assistant', text: String(aiReply).slice(0, 400) }
+    );
+    if (this.history.length > 12) {
+      this.history = this.history.slice(-12);
+    }
+  }
+
+  getRecentHistoryText() {
+    if (!Array.isArray(this.history) || this.history.length === 0) return 'Sem turnos anteriores.';
+    return this.history
+      .slice(-6)
+      .map((m) => `${m.role === 'user' ? 'Usuário' : 'Olura'}: ${m.text}`)
+      .join('\n');
   }
 
   addBrainIdea(rawText, tags = []) {
@@ -289,13 +309,17 @@ export class OluraEngine {
   }
 
   async classifyWithGroq(message) {
+    const historyBlock = this.getRecentHistoryText();
     const systemPrompt = `Você é o classificador NLU da assistente Olura.
 Data/hora atual (America/Manaus): ${getManausNowContext()}
+Histórico recente da conversa:
+${historyBlock}
 Analise a mensagem do usuário (mesmo com erros de digitação, sem acento, gírias ou abreviações) e retorne SOMENTE um objeto JSON válido com:
 {
-  "intent": "gerar_briefing" | "adicionar_tarefa" | "consultar_agenda" | "atualizar_tarefa" | "pedir_proxima_acao" | "replanejar_dia" | "capturar_ideia" | "solicitar_humano" | "fora_escopo" | "ajuda_fallback",
+  "intent": "gerar_briefing" | "adicionar_tarefa" | "consultar_agenda" | "atualizar_tarefa" | "pedir_proxima_acao" | "replanejar_dia" | "capturar_ideia" | "conversa_coaching" | "solicitar_humano" | "fora_escopo" | "ajuda_fallback",
   "entidades": {
     "titulo": string | null,
+    "participante": string | null,
     "data": string | null,
     "horario": string | null,
     "prioridade": "urgente" | "alta" | "normal" | null,
@@ -309,7 +333,7 @@ Analise a mensagem do usuário (mesmo com erros de digitação, sem acento, gír
 }
 Regras:
 - "brefing", "briefing", "meu dia", "o que eu tenho pra hoje" -> intent "gerar_briefing".
-- "anota", "adiciona", "marca", "lembra" com tarefa -> intent "adicionar_tarefa".
+- "anota", "adiciona", "marca", "lembra" com tarefa/reunião -> intent "adicionar_tarefa". Sempre preserve nomes de pessoas/participantes em "participante" e no "titulo" (ex: "Reunião com João").
 - Se o usuário listar 2 ou mais tarefas/demandas para organizar o dia ou manhã (ex: "organizar minha manhã: reunião às 09:30, revisar proposta e confirmar médico") -> intent "gerar_briefing", entropia "alta", e preencha "multiplas_demandas" com cada item extraído.
 - "pendente", "esta semana", "o que falta" -> intent "consultar_agenda".
 - "terminei", "concluí", "marca como feito" -> intent "atualizar_tarefa" com acao "concluir".
@@ -317,7 +341,8 @@ Regras:
 - "remarca", "adia", "muda horário" -> intent "atualizar_tarefa" com acao "remarcar". Quando acao for "remarcar", preencha "data" e "horario" com a nova data e/ou novo horário desejados pelo usuário.
 - "travado", "sobrecarregado", "por onde começo" -> intent "pedir_proxima_acao".
 - "revisar o que sobrou", "check-out", "fechar o dia", "passar pendências para amanhã", "replanejar" -> intent "replanejar_dia".
-- "ideia", "nota solta", "guardar no segundo cérebro", "brainstorm" -> intent "capturar_ideia", preenchendo "titulo" com a ideia.
+- "ideia", "nota solta", "me veio na mente", "lembrar de", "guardar no segundo cérebro", "brainstorm" -> intent "capturar_ideia", preenchendo "titulo" com a ideia/pensamento.
+- Perguntas sobre nomes, com quem é uma reunião, datas, horários, ideias guardadas, conselhos de foco/produtividade ou continuação natural da conversa ("com quem vou me reunir?", "qual era minha ideia?", "como posso focar melhor?", "o que combina com minhas ideias?") -> intent "conversa_coaching".
 - Pedidos ou perguntas gerais sem relação com agenda, tarefas, compromissos, briefing diário ou foco (ex: criar roteiros turísticos, receitas, pesquisas gerais, redações, programação, clima, curiosidades, piadas) -> intent "fora_escopo". Use "ajuda_fallback" APENAS quando a mensagem for ambígua ou ininteligível.`;
 
     try {
@@ -415,7 +440,101 @@ Instruções:
     }
   }
 
+  async synthesizeConversationalReply({ userMessage, mode = 'coaching', simulateGeminiError = false }) {
+    const matchedSkills = matchSkills(userMessage, this.tasks);
+    const skillsBlock = formatSkillsPrompt(matchedSkills);
+    const graphBlock = formatGraphContextPrompt(this.tasks, this.brainNodes);
+    const skillsAtivas = matchedSkills.map((s) => s.name);
+    const historyBlock = this.getRecentHistoryText();
+
+    const tasksSummary =
+      this.tasks.length === 0
+        ? 'Nenhuma tarefa cadastrada.'
+        : this.tasks
+            .map(
+              (t, idx) =>
+                `${idx + 1}. [${t.status}] ${t.titulo} | data: ${t.data || 'sem data'} | horário: ${t.horario || 'sem horário'} | prioridade: ${t.prioridade || 'normal'}${t.participante ? ` | participante: ${t.participante}` : ''}`
+            )
+            .join('\n');
+
+    const brainSummary =
+      this.brainNodes.length === 0
+        ? 'Nenhuma ideia/pensamento salvo no Segundo Cérebro.'
+        : this.brainNodes
+            .map((b, idx) => `${idx + 1}. [${b.status}] ${b.rawInput || b.label} (tags: ${(b.tags || []).join(', ')})`)
+            .join('\n');
+
+    const modeHint =
+      mode === 'proxima_acao'
+        ? 'O usuário está sobrecarregado. Foque em tranquilizar, recomendar apenas 1 próxima ação concreta dentre as pendentes e sugerir um micro-passo de 10 minutos.'
+        : mode === 'fora_escopo'
+          ? 'O pedido está fora do domínio de agenda/produtividade. Responda de forma natural e gentil em até 3 frases, explicando que você é focada em rotina, reuniões, nomes/datas e Segundo Cérebro, e ofereça guardar esse assunto no Segundo Cérebro.'
+          : 'Responda de forma natural, conversacional e acolhedora em até 130 palavras, respondendo perguntas sobre reuniões, nomes, datas, horários, tarefas ou pensamentos do Segundo Cérebro usando EXCLUSIVAMENTE os dados reais abaixo (RNF06).';
+
+    const prompt = `Data/hora atual (America/Manaus): ${getManausNowContext()}
+Histórico recente da conversa:
+${historyBlock}
+
+Tarefas reais da sessão (NUNCA invente nomes, datas ou horários - RNF06):
+${tasksSummary}
+
+Segundo Cérebro (coisas que vieram à mente / ideias salvas):
+${brainSummary}
+
+Mensagem atual do usuário: "${userMessage}"
+Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
+
+    const startTotal = Date.now();
+    try {
+      if (simulateGeminiError) {
+        const err = new Error('Simulated Gemini HTTP 429');
+        err.status = 429;
+        throw err;
+      }
+      const gem = await callGeminiText({
+        apiKey: this.geminiApiKey,
+        model: this.geminiModel,
+        systemPrompt: SYSTEM_PERSONA,
+        userPrompt: prompt,
+        timeoutMs: 4800,
+        maxOutputTokens: 300,
+      });
+      return {
+        text: gem.text,
+        provedor: 'gemini',
+        modelo: gem.model,
+        latencia_ms: gem.latencyMs,
+        status: mode === 'fora_escopo' ? 'out_of_scope' : 'ok',
+        skills_ativas: skillsAtivas,
+      };
+    } catch {
+      const fb = await callGroqText({
+        apiKey: this.groqApiKey,
+        model: this.groqFastModel,
+        systemPrompt: SYSTEM_PERSONA,
+        userPrompt: prompt,
+        timeoutMs: 4800,
+      });
+      return {
+        text: fb.text,
+        provedor: 'groq (plano_b)',
+        modelo: fb.model,
+        latencia_ms: Date.now() - startTotal,
+        status: mode === 'fora_escopo' ? 'out_of_scope' : 'ok',
+        skills_ativas: skillsAtivas,
+      };
+    }
+  }
+
   async handleMessage(message, options = {}) {
+    const res = await this._handleMessage(message, options);
+    if (res && res.reply) {
+      this.pushHistory(String(message || '').trim(), res.reply);
+    }
+    return res;
+  }
+
+  async _handleMessage(message, options = {}) {
     const startTurn = Date.now();
     const text = String(message || '').trim();
 
@@ -670,8 +789,16 @@ Instruções:
     // 4.2 Saudação e despedida (persona docs/03-persona.md)
     if (detectGreeting(text)) {
       this.fallbackCount = 0;
-      const reply =
-        'Olá! Eu sou a Olura, sua assistente de IA para organizar o dia sem sobrecarga. Quer ver seu briefing de hoje, anotar um novo compromisso ou consultar suas pendências?';
+      const pendentes = this.tasks.filter((t) => t.status !== 'concluida');
+      const ideasCount = this.brainNodes.filter((b) => b.status !== 'converted').length;
+      const top =
+        pendentes.find((t) => t.prioridade === 'urgente') ||
+        pendentes.find((t) => t.prioridade === 'alta') ||
+        pendentes[0];
+      const resumo = top
+        ? `Você tem **${pendentes.length} pendência(s)** (destaque: **${top.titulo}**${top.horario ? ` às ${top.horario}` : ''})${ideasCount > 0 ? ` e **${ideasCount} ideia(s)** no Segundo Cérebro` : ''}.`
+        : 'Sua agenda está livre no momento.';
+      const reply = `Olá! Eu sou a Olura, sua assistente de IA para organizar o dia sem sobrecarga. ${resumo} Quer ver seu briefing Top 3, anotar uma reunião/ideia ou conversar sobre suas prioridades?`;
       const audit = this.recordAudit({
         intent: 'saudacao',
         provedor: 'regra_fixa',
@@ -679,7 +806,7 @@ Instruções:
         latencia_ms: Date.now() - startTurn,
         status: 'ok',
         acao_executada: 'boas_vindas_persona',
-        justificativa_decisao: 'Saudação reconhecida; respondida com apresentação transparente da persona.',
+        justificativa_decisao: 'Saudação contextualizada com o estado real da agenda e Segundo Cérebro.',
       });
       return { reply, audit, tasks: this.tasks };
     }
@@ -726,7 +853,8 @@ Instruções:
       text.match(
         /^(?:ideia|nota|segundo\s+c[eé]rebro|(?:anota|anotar|guarda|guardar|salva|salvar|coloca|colocar|adiciona|adicionar|registra|registrar|captura|capturar)\s+(?:uma\s+|essa\s+)?(?:ideia|nota))\s*[:\-]?\s*(.+)$/i
       ) ||
-      text.match(/^(?:anota|anotar|guarda|guardar|salva|salvar|coloca|colocar|adiciona|adicionar|registra|registrar|captura|capturar)\s+no\s+segundo\s+c[eé]rebro\s*[:\-]?\s*(.+)$/i);
+      text.match(/^(?:anota|anotar|guarda|guardar|salva|salvar|coloca|colocar|adiciona|adicionar|registra|registrar|captura|capturar)\s+no\s+segundo\s+c[eé]rebro\s*[:\-]?\s*(.+)$/i) ||
+      text.match(/^(?:me\s+veio\s+(?:na|[àa])\s+mente|veio\s+(?:na|[àa])\s+mente|coisa\s+que\s+veio\s+(?:na|[àa])\s+mente)\s*[:\-]?\s*(.+)$/i);
     if (brainMatch && brainMatch[1]) {
       this.fallbackCount = 0;
       const node = this.addBrainIdea(brainMatch[1]);
@@ -855,7 +983,11 @@ Instruções:
     }
 
     if (intent === 'adicionar_tarefa') {
-      const titulo = entidades.titulo || 'Nova tarefa';
+      const participante = entidades.participante ? String(entidades.participante).trim() : null;
+      let titulo = entidades.titulo || 'Nova tarefa';
+      if (participante && !titulo.toLowerCase().includes(participante.toLowerCase())) {
+        titulo = `${titulo} (com ${participante})`;
+      }
       const contexto =
         entidades.contexto === 'pessoal' || entidades.contexto === 'trabalho'
           ? entidades.contexto
@@ -869,6 +1001,7 @@ Instruções:
       if (needsSlot) {
         this.pendingSlot = {
           titulo,
+          participante,
           data: entidades.data || 'hoje',
           prioridade: entidades.prioridade || 'normal',
           contexto,
@@ -892,6 +1025,7 @@ Instruções:
       const nova = {
         id: `t${nextNum}`,
         titulo,
+        participante,
         data: entidades.data || 'hoje',
         horario: entidades.horario || null,
         prioridade: entidades.prioridade || 'normal',
@@ -1043,11 +1177,27 @@ Instruções:
         return { reply, audit, tasks: this.tasks };
       }
 
-      const reply = `Respira um pouco — vamos simplificar. Esqueça o restante agora e faça **apenas 1 próxima ação**:\n\n👉 **${primeira.titulo}** (${primeira.data}${primeira.horario ? `, ${primeira.horario}` : ''} · ${primeira.prioridade}).\n\nQuando terminar essa, me avise que eu te passo a próxima.`;
+      let reply = `Respira um pouco — vamos simplificar. Esqueça o restante agora e faça **apenas 1 próxima ação**:\n\n👉 **${primeira.titulo}** (${primeira.data}${primeira.horario ? `, ${primeira.horario}` : ''} · ${primeira.prioridade}).`;
+      let usedProvider = 'groq';
+      let usedModel = this.groqFastModel;
+      try {
+        const dyn = await this.synthesizeConversationalReply({
+          userMessage: `Estou travado. Me dê um incentivo curto e 1 micro-passo prático de 10 minutos para começar agora: "${primeira.titulo}".`,
+          mode: 'proxima_acao',
+          simulateGeminiError: Boolean(options.simulateGeminiError),
+        });
+        if (dyn.text) {
+          reply = `${reply}\n\n${dyn.text}`;
+          usedProvider = dyn.provedor;
+          usedModel = dyn.modelo;
+        }
+      } catch {
+        reply = `${reply}\n\nQuando terminar essa, me avise que eu te passo a próxima.`;
+      }
       const audit = this.recordAudit({
         intent: 'pedir_proxima_acao',
-        provedor: 'groq',
-        modelo: this.groqFastModel,
+        provedor: usedProvider,
+        modelo: usedModel,
         latencia_ms: Date.now() - startTurn,
         status: 'ok',
         acao_executada: 'recomendar_unica_proxima_acao_rf07',
@@ -1116,6 +1266,27 @@ Instruções:
         justificativa_decisao: justificativa_decisao || 'Ideia capturada via NLU no Segundo Cérebro.',
       });
       return { reply, audit, tasks: this.tasks, brainNodes: this.brainNodes };
+    }
+
+    if (intent === 'conversa_coaching') {
+      this.fallbackCount = 0;
+      const dyn = await this.synthesizeConversationalReply({
+        userMessage: text,
+        mode: 'coaching',
+        simulateGeminiError: Boolean(options.simulateGeminiError),
+      });
+      const audit = this.recordAudit({
+        intent: 'conversa_coaching',
+        provedor: dyn.provedor,
+        modelo: dyn.modelo,
+        latencia_ms: Date.now() - startTurn,
+        status: dyn.status,
+        acao_executada: 'resposta_conversacional_dinamica',
+        skills_ativas: dyn.skills_ativas || turnSkills,
+        justificativa_decisao:
+          justificativa_decisao || 'Resposta conversacional gerada com contexto da agenda, participantes, Segundo Cérebro e histórico.',
+      });
+      return { reply: dyn.text, audit, tasks: this.tasks, brainNodes: this.brainNodes };
     }
 
     if (intent === 'fora_escopo') {
