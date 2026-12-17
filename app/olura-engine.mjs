@@ -255,6 +255,72 @@ export class OluraEngine {
     this.fallbackCount = 0;
     this.pendingConfirmation = null;
     this.pendingSlot = config.pendingSlot || null;
+    this.lastCreatedItem = null;
+  }
+
+  isEmptyIdeaMetaPrompt(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return true;
+    return /^(?:(?:eu\s+)?(?:quero|preciso|vou|gostaria\s+de|posso)\s+)?(?:anotar|anota|guardar|guarda|salvar|salva|registrar|registra|adicionar|adiciona|colocar|coloca|escrever|escreve)\s+(?:uma\s+|alguma\s+|minha\s+|essa\s+|nova\s+)?(?:ideia|nota|anota[cç][aã]o|pensamento)(?:\s+no\s+segundo\s+c[eé]rebro)?[\s.!?:,\-]*$/i.test(
+      s
+    );
+  }
+
+  findBrainTarget(queryText, explicitTitle = null) {
+    if (!Array.isArray(this.brainNodes) || this.brainNodes.length === 0) return null;
+    const q = String(queryText || '').trim();
+    const isDeictic =
+      /^(?:apag(?:a|ue|ar)|exclu(?:i|a|ir)|remov(?:e|a|er)|delet(?:a|e|ar)|tir(?:a|e|ar))\s+(?:isso|essa|este|esta|aquilo|(?:essa|esta|a)\s+(?:ideia|nota|anota[cç][aã]o)(?:\s+a[ií])?)[\s.!?]*$/i.test(
+        q
+      );
+    if (isDeictic) {
+      if (this.lastCreatedItem?.kind === 'idea') {
+        const byLast = this.brainNodes.find((b) => b.id === this.lastCreatedItem.id);
+        if (byLast) return byLast;
+      }
+      const lastAi = [...this.history].reverse().find((m) => m.role === 'assistant');
+      if (lastAi && /Segundo C[eé]rebro/i.test(lastAi.text)) {
+        return this.brainNodes[this.brainNodes.length - 1];
+      }
+    }
+
+    const refMatch = q.match(/referindo\s+[àa]\s+(?:ideia|nota|anota[cç][aã]o)\s+["']?(.+?)["']?[\s.!?]*$/i);
+    const candidate = String(refMatch?.[1] || explicitTitle || q)
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(
+        /\b(apaga|apague|apagar|exclui|excluir|exclua|remove|remover|remova|deleta|deletar|tira|tirar|estava|referindo|anotacao|ideia|nota|segundo|cerebro|isso|essa|esta)\b/g,
+        ' '
+      )
+      .trim();
+
+    if (!candidate) return null;
+
+    const exact = [...this.brainNodes]
+      .reverse()
+      .find((b) => {
+        const norm = String(b.rawInput || b.label || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+        return norm.includes(candidate) || candidate.includes(norm);
+      });
+    if (exact) return exact;
+
+    const tokens = candidate.split(/\s+/).filter((w) => w.length >= 3);
+    if (tokens.length === 0) return null;
+    return (
+      [...this.brainNodes]
+        .reverse()
+        .find((b) => {
+          const norm = String(b.rawInput || b.label || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+          return tokens.every((tok) => norm.includes(tok));
+        }) || null
+    );
   }
 
   pushHistory(userMessage, aiReply) {
@@ -278,6 +344,13 @@ export class OluraEngine {
 
   addBrainIdea(rawText, tags = []) {
     const clean = String(rawText || '').trim();
+    const existing = this.brainNodes.find(
+      (b) => b.status !== 'converted' && String(b.rawInput || '').toLowerCase() === clean.toLowerCase()
+    );
+    if (existing) {
+      this.lastCreatedItem = { kind: 'idea', id: existing.id, label: existing.label };
+      return existing;
+    }
     const id = `idea-${this.brainNodes.length + 1}-${Date.now().toString(36).slice(-4)}`;
     const label = clean.length > 44 ? `${clean.slice(0, 44)}...` : clean;
     const viabilityScore = /\b(automatiz|cria|desenvolv|lanc|implant|melhor|otimiz|organiz)\w*/i.test(clean) ? 85 : 75;
@@ -295,6 +368,7 @@ export class OluraEngine {
       createdAt: nowIso(),
     };
     this.brainNodes.push(node);
+    this.lastCreatedItem = { kind: 'idea', id: node.id, label: node.label };
     return node;
   }
 
@@ -704,6 +778,26 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
           return { reply, audit, tasks: this.tasks };
         }
 
+        if (pending.type === 'excluir_ideia') {
+          const rawTarget = String(pending.rawMatch || '').toLowerCase();
+          this.brainNodes = this.brainNodes.filter(
+            (b) =>
+              b.id !== pending.ideaId &&
+              (rawTarget ? String(b.rawInput || '').toLowerCase() !== rawTarget : true)
+          );
+          const reply = `Confirmado! Removi a anotação **"${pending.label}"** do seu **Segundo Cérebro**.`;
+          const audit = this.recordAudit({
+            intent: 'confirmar_rn03',
+            provedor: 'regra_fixa',
+            modelo: 'deterministic-guard',
+            latencia_ms: Date.now() - startTurn,
+            status: 'ok',
+            acao_executada: 'exclusao_ideia_confirmada_rn03',
+            justificativa_decisao: 'Usuário confirmou explicitamente a remoção da anotação do Segundo Cérebro (RN03).',
+          });
+          return { reply, audit, tasks: this.tasks, brainNodes: this.brainNodes };
+        }
+
         if (pending.taskId) {
           this.tasks = this.tasks.filter((t) => t.id !== pending.taskId);
         }
@@ -723,7 +817,7 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
         const { label } = this.pendingConfirmation;
         this.pendingConfirmation = null;
         this.fallbackCount = 0;
-        const reply = `Perfeito, nenhuma alteração foi feita! Mantive **${label}** como estava na sua agenda. Quer ver seu briefing?`;
+        const reply = `Perfeito, nenhuma alteração foi feita! Mantive **${label}** como estava. Como posso ajudar?`;
         const audit = this.recordAudit({
           intent: 'cancelar_rn03',
           provedor: 'regra_fixa',
@@ -731,13 +825,13 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
           latencia_ms: Date.now() - startTurn,
           status: 'ok',
           acao_executada: 'alteracao_cancelada_rn03',
-          justificativa_decisao: 'Usuário cancelou a alteração crítica (RN03); agenda preservada.',
+          justificativa_decisao: 'Usuário cancelou a alteração crítica (RN03); dados preservados.',
         });
         return { reply, audit, tasks: this.tasks };
       }
     }
 
-    // 4.1b Memória de pergunta complementar (RF08 - horário faltante)
+    // 4.1b Memória de pergunta complementar (RF08 - horário faltante ou ideia pendente)
     if (this.pendingSlot) {
       const slot = this.pendingSlot;
       if (/^(cancela|cancelar|esquece|deixa)[\s!.,?]*$/i.test(text)) {
@@ -751,9 +845,45 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
           latencia_ms: Date.now() - startTurn,
           status: 'ok',
           acao_executada: 'cancelamento_slot_rf08',
-          justificativa_decisao: 'Usuário cancelou o preenchimento de horário pendente (RF08).',
+          justificativa_decisao: 'Usuário cancelou o preenchimento de slot pendente (RF08).',
         });
         return { reply, audit, tasks: this.tasks };
+      }
+
+      if (slot.type === 'ideia') {
+        this.pendingSlot = null;
+        this.fallbackCount = 0;
+        if (this.isEmptyIdeaMetaPrompt(text)) {
+          this.pendingSlot = { type: 'ideia', titulo: 'nova ideia' };
+          const reply =
+            'Pode escrever diretamente o conteúdo da ideia (ex.: *"Criar checklist para reuniões com clientes"*).';
+          const audit = this.recordAudit({
+            intent: 'capturar_ideia',
+            provedor: 'regra_fixa',
+            modelo: 'deterministic-guard',
+            latencia_ms: Date.now() - startTurn,
+            status: 'awaiting_idea_slot',
+            acao_executada: 'pergunta_conteudo_ideia',
+            justificativa_decisao: 'Aguardando conteúdo real da ideia para o Segundo Cérebro.',
+          });
+          return { reply, audit, tasks: this.tasks, brainNodes: this.brainNodes };
+        }
+
+        const node = this.addBrainIdea(text);
+        const graph = buildRoutineGraph(this.tasks, this.brainNodes);
+        const links = graph.edges.filter((e) => e.source === node.id || e.target === node.id).length;
+        const linkMsg = links > 0 ? ` Encontrei **${links} conexão(ões) semântica(s)** com sua agenda.` : '';
+        const reply = `💡 Salvo no seu **Segundo Cérebro**: **"${node.label}"** (tags: ${node.tags.join(', ')}).${linkMsg} Você pode converter essa ideia em tarefa quando quiser.`;
+        const audit = this.recordAudit({
+          intent: 'capturar_ideia',
+          provedor: 'regra_fixa',
+          modelo: 'deterministic-guard',
+          latencia_ms: Date.now() - startTurn,
+          status: 'ok',
+          acao_executada: 'preenchimento_slot_ideia',
+          justificativa_decisao: 'Conteúdo da ideia informado no turno seguinte e salvo no Segundo Cérebro.',
+        });
+        return { reply, audit, tasks: this.tasks, brainNodes: this.brainNodes };
       }
 
       const noTime = /(sem\s+hor[aá]rio(\s+fixo)?|qualquer\s+hor[aá]rio|dia\s+todo)/i.test(text);
@@ -787,6 +917,7 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
           status: 'pendente',
         };
         this.tasks.push(nova);
+        this.lastCreatedItem = { kind: 'task', id: nova.id, label: nova.titulo };
         const horarioTxt = nova.horario ? ` às ${nova.horario}` : ' (sem horário fixo)';
         const reply = `Anotado: **${nova.titulo}** (${nova.data}${horarioTxt} · prioridade ${nova.prioridade}). Quer ver seu briefing ou adicionar mais algo?`;
         const audit = this.recordAudit({
@@ -867,7 +998,61 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
       if (text === '4') return this.handleMessage('Tô travado com tanta coisa, por onde eu começo agora?', options);
     }
 
-    // 4.4 Captura explícita para o Segundo Cérebro (BrainGraphEngine)
+    // 4.4 Captura explícita & exclusão de notas no Segundo Cérebro (BrainGraphEngine)
+    if (this.isEmptyIdeaMetaPrompt(text)) {
+      this.fallbackCount = 0;
+      this.pendingSlot = { type: 'ideia', titulo: 'nova ideia' };
+      const reply =
+        'Claro! Qual ideia ou anotação você quer guardar no seu **Segundo Cérebro**? Pode escrever em seguida.';
+      const audit = this.recordAudit({
+        intent: 'capturar_ideia',
+        provedor: 'regra_fixa',
+        modelo: 'deterministic-guard',
+        latencia_ms: Date.now() - startTurn,
+        status: 'awaiting_idea_slot',
+        acao_executada: 'pergunta_conteudo_ideia',
+        skills_ativas: [],
+        justificativa_decisao: 'Usuário pediu para anotar uma ideia sem informar o conteúdo; solicitado complemento.',
+      });
+      return { reply, audit, tasks: this.tasks, brainNodes: this.brainNodes, pendingSlot: this.pendingSlot };
+    }
+
+    const explicitBrainDelete =
+      /estava\s+me\s+referindo\s+[àa]\s+(?:ideia|nota|anota[cç][aã]o)\s+(.+)$/i.test(text) ||
+      /^(?:apag(?:a|ue|ar)|exclu(?:i|a|ir)|remov(?:e|a|er)|delet(?:a|e|ar)|tir(?:a|e|ar))\s+(?:(?:essa|esta|a)\s+(?:ideia|nota|anota[cç][aã]o)(?:\s+.+)?|isso|essa|aquilo)[\s.!?]*$/i.test(
+        text
+      );
+    if (explicitBrainDelete) {
+      const ideaTarget = this.findBrainTarget(text);
+      if (ideaTarget) {
+        this.fallbackCount = 0;
+        this.pendingConfirmation = {
+          type: 'excluir_ideia',
+          ideaId: ideaTarget.id,
+          rawMatch: ideaTarget.rawInput,
+          label: ideaTarget.label,
+        };
+        const reply = `Você confirma remover a anotação **"${ideaTarget.label}"** do seu **Segundo Cérebro** (RN03)?`;
+        const audit = this.recordAudit({
+          intent: 'atualizar_tarefa',
+          provedor: 'regra_fixa + gate_rn03',
+          modelo: 'deterministic-guard',
+          latencia_ms: Date.now() - startTurn,
+          status: 'awaiting_confirm',
+          acao_executada: 'gate_exclusao_ideia_rn03',
+          skills_ativas: [],
+          justificativa_decisao: 'Exclusão direcionada a item do Segundo Cérebro interceptada por RN03.',
+        });
+        return {
+          reply,
+          audit,
+          tasks: this.tasks,
+          brainNodes: this.brainNodes,
+          pendingConfirmation: this.pendingConfirmation,
+        };
+      }
+    }
+
     const brainMatch =
       text.match(
         /^(?:ideia|nota|segundo\s+c[eé]rebro|(?:anota|anotar|guarda|guardar|salva|salvar|coloca|colocar|adiciona|adicionar|registra|registrar|captura|capturar)\s+(?:uma\s+|essa\s+)?(?:ideia|nota))\s*[:\-]?\s*(.+)$/i
@@ -875,7 +1060,7 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
       text.match(/^(?:anota|anotar|guarda|guardar|salva|salvar|coloca|colocar|adiciona|adicionar|registra|registrar|captura|capturar)\s+no\s+segundo\s+c[eé]rebro\s*[:\-]?\s*(.+)$/i) ||
       text.match(/^(?:me\s+veio\s+(?:na|[àa])\s+mente|veio\s+(?:na|[àa])\s+mente|coisa\s+que\s+veio\s+(?:na|[àa])\s+mente)\s*[:\-]?\s*(.+)$/i) ||
       text.match(/^(?:n[aã]o\s+esquecer|pensamento|lembrete\s+solto)\s*[:\-]\s*(.+)$/i);
-    if (brainMatch && brainMatch[1]) {
+    if (brainMatch && brainMatch[1] && !this.isEmptyIdeaMetaPrompt(brainMatch[1])) {
       this.fallbackCount = 0;
       const node = this.addBrainIdea(brainMatch[1]);
       const graph = buildRoutineGraph(this.tasks, this.brainNodes);
@@ -1104,15 +1289,15 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
 
     if (intent === 'atualizar_tarefa') {
       const acao = entidades.acao || (entidades.participante ? 'editar' : 'concluir');
-      const alvo =
+      const strictAlvo =
         this.tasks.find(
           (t) =>
             t.status !== 'concluida' &&
             entidades.titulo &&
             t.titulo.toLowerCase().includes(entidades.titulo.toLowerCase().split(' ')[0])
         ) ||
-        this.tasks.find((t) => t.status !== 'concluida' && text.includes('09:30') && t.horario === '09:30') ||
-        this.tasks.find((t) => t.status !== 'concluida');
+        this.tasks.find((t) => t.status !== 'concluida' && text.includes('09:30') && t.horario === '09:30');
+      const alvo = strictAlvo || this.tasks.find((t) => t.status !== 'concluida');
 
       if (acao === 'editar') {
         if (alvo) {
@@ -1143,8 +1328,59 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
       }
 
       if (acao === 'excluir') {
-        const nomeAlvo = alvo ? `${alvo.titulo} (${alvo.data}${alvo.horario ? `, ${alvo.horario}` : ''})` : entidades.titulo || 'o compromisso informado';
-        this.pendingConfirmation = { type: 'excluir', taskId: alvo?.id || null, label: nomeAlvo };
+        const mentionsBrain = /(ideia|nota|anota[cç][aã]o|segundo\s+c[eé]rebro)/i.test(text);
+        const brainTarget = mentionsBrain || !strictAlvo ? this.findBrainTarget(text, entidades.titulo) : null;
+        if (brainTarget) {
+          this.pendingConfirmation = {
+            type: 'excluir_ideia',
+            ideaId: brainTarget.id,
+            rawMatch: brainTarget.rawInput,
+            label: brainTarget.label,
+          };
+          const reply = `Você confirma remover a anotação **"${brainTarget.label}"** do seu **Segundo Cérebro** (RN03)?`;
+          const audit = this.recordAudit({
+            intent: 'atualizar_tarefa',
+            provedor: 'groq + gate_rn03',
+            modelo: this.groqFastModel,
+            latencia_ms: Date.now() - startTurn,
+            status: 'awaiting_confirm',
+            acao_executada: 'gate_exclusao_ideia_rn03',
+            skills_ativas: turnSkills,
+            justificativa_decisao: 'Exclusão de anotação do Segundo Cérebro interceptada pela regra RN03.',
+          });
+          return {
+            reply,
+            audit,
+            tasks: this.tasks,
+            brainNodes: this.brainNodes,
+            pendingConfirmation: this.pendingConfirmation,
+          };
+        }
+
+        const taskToDelete =
+          strictAlvo ||
+          (this.lastCreatedItem?.kind === 'task'
+            ? this.tasks.find((t) => t.id === this.lastCreatedItem.id && t.status !== 'concluida')
+            : null);
+
+        if (!taskToDelete) {
+          const reply =
+            'Não identifiquei qual compromisso ou anotação do Segundo Cérebro você quer apagar. Pode informar o nome do item (ou clicar no botão **✕** ao lado dele no painel)?';
+          const audit = this.recordAudit({
+            intent: 'atualizar_tarefa',
+            provedor: 'groq',
+            modelo: this.groqFastModel,
+            latencia_ms: Date.now() - startTurn,
+            status: 'ok',
+            acao_executada: 'exclusao_alvo_ambiguo',
+            skills_ativas: turnSkills,
+            justificativa_decisao: 'Pedido de exclusão sem alvo claro; evitada exclusão acidental de outro compromisso.',
+          });
+          return { reply, audit, tasks: this.tasks, brainNodes: this.brainNodes };
+        }
+
+        const nomeAlvo = `${taskToDelete.titulo} (${taskToDelete.data}${taskToDelete.horario ? `, ${taskToDelete.horario}` : ''})`;
+        this.pendingConfirmation = { type: 'excluir', taskId: taskToDelete.id, label: nomeAlvo };
         const reply = `Você confirma a exclusão definitiva de **${nomeAlvo}** (RN03), ou prefere cancelar / apenas remarcar para outro horário?`;
         const audit = this.recordAudit({
           intent: 'atualizar_tarefa',
@@ -1298,6 +1534,22 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
 
     if (intent === 'capturar_ideia') {
       const ideaText = (entidades.titulo || text).trim();
+      if (this.isEmptyIdeaMetaPrompt(ideaText) || this.isEmptyIdeaMetaPrompt(text)) {
+        this.pendingSlot = { type: 'ideia', titulo: 'nova ideia' };
+        const reply =
+          'Claro! Qual ideia ou anotação você quer guardar no seu **Segundo Cérebro**? Pode escrever em seguida.';
+        const audit = this.recordAudit({
+          intent: 'capturar_ideia',
+          provedor: 'groq + slot',
+          modelo: nlu.model || this.groqFastModel,
+          latencia_ms: Date.now() - startTurn,
+          status: 'awaiting_idea_slot',
+          acao_executada: 'pergunta_conteudo_ideia',
+          skills_ativas: turnSkills,
+          justificativa_decisao: 'Pedido de anotar ideia sem conteúdo; solicitado complemento no turno seguinte.',
+        });
+        return { reply, audit, tasks: this.tasks, brainNodes: this.brainNodes, pendingSlot: this.pendingSlot };
+      }
       const node = this.addBrainIdea(ideaText);
       const graph = buildRoutineGraph(this.tasks, this.brainNodes);
       const links = graph.edges.filter((e) => e.source === node.id || e.target === node.id).length;

@@ -337,6 +337,28 @@ export function createServer() {
         );
       }
 
+      if (req.method === 'POST' && url.pathname === '/api/brain/delete') {
+        const parsed = await readJsonBody(req);
+        const ideaId = typeof parsed.ideaId === 'string' ? parsed.ideaId.trim() : '';
+        const beforeLen = engine.brainNodes.length;
+        engine.brainNodes = engine.brainNodes.filter((b) => b.id !== ideaId);
+        if (engine.brainNodes.length === beforeLen) {
+          return sendJson(res, 404, { error: 'Ideia não encontrada no Segundo Cérebro.' }, cookieHeaders);
+        }
+        store.saveSession(sid, engine);
+        logEvent('info', 'brain_idea_deleted', { session: engine.sessionId, ideaId });
+        return sendJson(
+          res,
+          200,
+          {
+            ok: true,
+            brainNodes: engine.brainNodes,
+            graph: buildRoutineGraph(engine.tasks, engine.brainNodes),
+          },
+          cookieHeaders
+        );
+      }
+
       if (req.method === 'POST' && url.pathname === '/api/csat') {
         const parsed = await readJsonBody(req);
         const score = Number(parsed.score);

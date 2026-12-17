@@ -521,7 +521,29 @@ async function run() {
     assert.match(t1.titulo, /Marcos/);
   });
 
-  console.log(`\n=== TESTES UNITÁRIOS (MOCK): ${passed}/20 PASSARAM ===`);
+  await test('21. "quero anotar uma ideia" pede conteúdo (sem salvar meta-frase) e "apague isso" remove do Segundo Cérebro sem tocar nas reuniões', async () => {
+    const eng = makeEngine();
+    const r1 = await eng.handleMessage('quero anotar uma ideia');
+    assert.equal(r1.audit.status, 'awaiting_idea_slot');
+    assert.equal(r1.brainNodes.length, 0);
+
+    const r2 = await eng.handleMessage('Criar painel semanal de indicadores da equipe');
+    assert.equal(r2.audit.acao_executada, 'preenchimento_slot_ideia');
+    assert.equal(r2.brainNodes.length, 1);
+    assert.match(r2.brainNodes[0].rawInput, /indicadores/i);
+
+    const r3 = await eng.handleMessage('apague isso');
+    assert.equal(r3.audit.status, 'awaiting_confirm');
+    assert.equal(r3.audit.acao_executada, 'gate_exclusao_ideia_rn03');
+    assert.equal(r3.tasks.length, 5);
+
+    const r4 = await eng.handleMessage('sim');
+    assert.equal(r4.audit.acao_executada, 'exclusao_ideia_confirmada_rn03');
+    assert.equal(r4.brainNodes.length, 0);
+    assert.equal(r4.tasks.length, 5);
+  });
+
+  console.log(`\n=== TESTES UNITÁRIOS (MOCK): ${passed}/21 PASSARAM ===`);
 }
 
 run().catch((err) => {

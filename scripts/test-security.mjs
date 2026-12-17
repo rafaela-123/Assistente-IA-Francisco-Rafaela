@@ -237,6 +237,20 @@ async function run() {
         'converted'
       );
       assert.ok(convData.tasks.some((t) => t.id === convData.task?.id));
+
+      const delRes = await fetch(`${BASE}/api/brain/delete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: BASE,
+          ...(cookie ? { Cookie: cookie } : {}),
+        },
+        body: JSON.stringify({ ideaId: okData.node.id }),
+      });
+      assert.equal(delRes.status, 200);
+      const delData = await delRes.json();
+      assert.equal(delData.ok, true);
+      assert.ok(!delData.brainNodes.some((b) => b.id === okData.node.id));
     });
 
     await check('13. Nova conversa (/api/reset) preserva tarefas e Segundo Cérebro em SQLite e /slides serve HTML', async () => {

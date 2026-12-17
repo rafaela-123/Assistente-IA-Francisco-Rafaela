@@ -1525,10 +1525,15 @@
         tags.textContent = tagList + ' · ' + Number(idea.viabilityScore ?? 80) + '%';
         foot.appendChild(tags);
 
+        const rightActions = document.createElement('div');
+        rightActions.style.display = 'flex';
+        rightActions.style.alignItems = 'center';
+        rightActions.style.gap = '6px';
+
         if (idea.status === 'converted') {
           const doneTag = document.createElement('span');
           doneTag.textContent = '✓ Virou tarefa';
-          foot.appendChild(doneTag);
+          rightActions.appendChild(doneTag);
         } else {
           const convBtn = document.createElement('button');
           convBtn.type = 'button';
@@ -1536,8 +1541,18 @@
           convBtn.title = 'Converter ideia em tarefa executável';
           convBtn.textContent = '+ Tarefa';
           convBtn.onclick = () => convertBrainIdea(idea.id);
-          foot.appendChild(convBtn);
+          rightActions.appendChild(convBtn);
         }
+
+        const delIdeaBtn = document.createElement('button');
+        delIdeaBtn.type = 'button';
+        delIdeaBtn.className = 'task-mini-btn danger';
+        delIdeaBtn.title = 'Remover anotação do Segundo Cérebro';
+        delIdeaBtn.textContent = '✕';
+        delIdeaBtn.onclick = () => deleteBrainIdea(idea.id);
+        rightActions.appendChild(delIdeaBtn);
+
+        foot.appendChild(rightActions);
 
         card.appendChild(foot);
         box.appendChild(card);
@@ -1622,6 +1637,32 @@
         setBrainFeedback('Ideia convertida em tarefa ativa!', true);
       } catch {
         setBrainFeedback('Falha de rede ao converter ideia.', false);
+      }
+    }
+
+    async function deleteBrainIdea(ideaId) {
+      if (!ideaId || window.location.protocol === 'file:') return;
+      try {
+        const res = await fetch('/api/brain/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ideaId })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setBrainFeedback(data.error || 'Erro ao remover anotação.', false);
+          return;
+        }
+        if (Array.isArray(data.brainNodes)) latestBrainNodes = data.brainNodes;
+        if (data.graph) latestRoutineGraph = data.graph;
+        renderBrainSidebar(latestBrainNodes);
+        const graphModal = document.getElementById('brainGraphModal');
+        if (graphModal && !graphModal.hidden && data.graph) {
+          renderRoutineGraphSvg(data.graph);
+        }
+        setBrainFeedback('Anotação removida do Segundo Cérebro.', true);
+      } catch {
+        setBrainFeedback('Falha de rede ao remover anotação.', false);
       }
     }
 
