@@ -239,25 +239,58 @@ async function run() {
       assert.ok(convData.tasks.some((t) => t.id === convData.task?.id));
     });
 
-    await check('13. Reset preserva Segundo Cérebro em SQLite e rota /slides serve apresentação com CSP', async () => {
+    await check('13. Nova conversa (/api/reset) preserva tarefas e Segundo Cérebro em SQLite e /slides serve HTML', async () => {
       const addRes = await fetch(`${BASE}/api/brain`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Origin: BASE },
         body: JSON.stringify({ text: 'Ideia persistente entre conversas' }),
       });
       assert.equal(addRes.status, 201);
+      const addData = await addRes.json();
       const cookie = addRes.headers.get('set-cookie')?.split(';')[0] || '';
 
+      const add2Res = await fetch(`${BASE}/api/brain`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: BASE, ...(cookie ? { Cookie: cookie } : {}) },
+        body: JSON.stringify({ text: 'Reunião estratégica com Marcos sexta às 15h' }),
+      });
+      assert.equal(add2Res.status, 201);
+      const add2Data = await add2Res.json();
+
+      const convRes = await fetch(`${BASE}/api/brain/convert`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: BASE, ...(cookie ? { Cookie: cookie } : {}) },
+        body: JSON.stringify({ ideaId: add2Data.node.id }),
+      });
+      assert.equal(convRes.status, 200);
+
+      // Nova conversa padrão (soft reset): preserva TANTO tarefas adicionadas QUANTO ideias do Segundo Cérebro
       const resetRes = await fetch(`${BASE}/api/reset`, {
         method: 'POST',
-        headers: { Origin: BASE, ...(cookie ? { Cookie: cookie } : {}) },
+        headers: { 'Content-Type': 'application/json', Origin: BASE, ...(cookie ? { Cookie: cookie } : {}) },
+        body: JSON.stringify({ hard: false }),
       });
       assert.equal(resetRes.status, 200);
       const resetData = await resetRes.json();
       assert.ok(
-        Array.isArray(resetData.brainNodes) &&
-          resetData.brainNodes.some((b) => b.rawInput === 'Ideia persistente entre conversas')
+        Array.isArray(resetData.tasks) &&
+          resetData.tasks.some((t) => /Marcos/i.test(t.titulo))
       );
+      assert.ok(
+        Array.isArray(resetData.brainNodes) &&
+          resetData.brainNodes.some((b) => b.id === addData.node.id)
+      );
+
+      // Hard reset opcional (↺ Demo): restaura as 5 tarefas iniciais
+      const hardRes = await fetch(`${BASE}/api/reset`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: BASE, ...(cookie ? { Cookie: cookie } : {}) },
+        body: JSON.stringify({ hard: true }),
+      });
+      assert.equal(hardRes.status, 200);
+      const hardData = await hardRes.json();
+      assert.equal(hardData.tasks.length, 5);
+      assert.equal(hardData.brainNodes.length, 0);
 
       const slidesRes = await fetch(`${BASE}/slides`);
       assert.equal(slidesRes.status, 200);

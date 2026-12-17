@@ -41,6 +41,18 @@ function classifyMock(userPrompt) {
       justificativa_decisao: 'mock: compromisso sem horário',
     };
   }
+  if (/09:30\s+[eé]\s+com\s+o?\s*marcos/i.test(userPrompt)) {
+    return {
+      intent: 'atualizar_tarefa',
+      entidades: {
+        titulo: 'Reunião',
+        participante: 'Marcos',
+        acao: 'editar',
+      },
+      entropia: 'baixa',
+      justificativa_decisao: 'mock: atualizar participante da reunião das 09:30',
+    };
+  }
   if (/dra\.?\s*helena/i.test(userPrompt)) {
     return {
       intent: 'adicionar_tarefa',
@@ -123,6 +135,18 @@ function classifyMock(userPrompt) {
       entidades: {},
       entropia: 'baixa',
       justificativa_decisao: 'mock: roteiro turístico fora do escopo de produtividade',
+    };
+  }
+  if (/09:30\s+[eé]\s+com\s+o?\s*marcos/i.test(userPrompt)) {
+    return {
+      intent: 'atualizar_tarefa',
+      entidades: {
+        titulo: 'Reunião',
+        participante: 'Marcos',
+        acao: 'editar',
+      },
+      entropia: 'baixa',
+      justificativa_decisao: 'mock: atualizar participante da reunião das 09:30',
     };
   }
   if (/dra\.?\s*helena/i.test(userPrompt)) {
@@ -486,7 +510,18 @@ async function run() {
     assert.equal(r3.brainNodes.length, 1);
   });
 
-  console.log(`\n=== TESTES UNITÁRIOS (MOCK): ${passed}/19 PASSARAM ===`);
+  await test('20. Atualiza participante de reunião existente (acao: editar) sem marcar como concluída', async () => {
+    const eng = makeEngine();
+    const res = await eng.handleMessage('A reunião das 09:30 é com o Marcos');
+    assert.equal(res.audit.intent, 'atualizar_tarefa');
+    assert.equal(res.audit.acao_executada, 'editar_detalhes_tarefa');
+    const t1 = res.tasks.find((t) => t.id === 't1');
+    assert.equal(t1.status, 'pendente');
+    assert.equal(t1.participante, 'Marcos');
+    assert.match(t1.titulo, /Marcos/);
+  });
+
+  console.log(`\n=== TESTES UNITÁRIOS (MOCK): ${passed}/20 PASSARAM ===`);
 }
 
 run().catch((err) => {

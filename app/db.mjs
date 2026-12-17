@@ -273,7 +273,23 @@ export class OluraStore {
     }
   }
 
-  resetSession(sid, initialTasks) {
+  startNewConversation(sid) {
+    const now = new Date().toISOString();
+    this.db
+      .prepare(
+        `INSERT INTO sessions (sid, created_at, updated_at, fallback_count, pending_confirmation, pending_slot, chat_history)
+         VALUES (?, ?, ?, 0, 'null', 'null', '[]')
+         ON CONFLICT(sid) DO UPDATE SET
+           updated_at = excluded.updated_at,
+           fallback_count = 0,
+           pending_confirmation = 'null',
+           pending_slot = 'null',
+           chat_history = '[]'`
+      )
+      .run(sid, now, now);
+  }
+
+  resetSession(sid, initialTasks, clearBrain = false) {
     const now = new Date().toISOString();
     this.db.exec('BEGIN IMMEDIATE');
     try {
@@ -291,6 +307,9 @@ export class OluraStore {
         .run(sid, now, now);
 
       this.db.prepare('DELETE FROM audit_logs WHERE sid = ?').run(sid);
+      if (clearBrain) {
+        this.db.prepare('DELETE FROM brain_nodes WHERE sid = ?').run(sid);
+      }
       this.db.prepare('DELETE FROM tasks WHERE sid = ?').run(sid);
 
       const insertTask = this.db.prepare(

@@ -1236,7 +1236,10 @@
       <aside class="tasks-sidebar" aria-label="Painel lateral de tarefas">
         <div class="sidebar-head">
           <h2 class="sidebar-title">Tarefas da Sessão</h2>
-          <span class="sidebar-count" id="sidebarCount">0 pendentes</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="sidebar-count" id="sidebarCount">0 pendentes</span>
+            <button type="button" class="task-mini-btn" onclick="resetDemoData()" title="Restaurar as 5 tarefas iniciais de demonstração">↺ Demo</button>
+          </div>
         </div>
 
         <div class="focus-meter-card" aria-label="Medidor de carga cognitiva">
@@ -1644,11 +1647,39 @@
       const container = document.getElementById('liveMessages');
       if (container) container.textContent = '';
       setBrainFeedback('', false);
+      if (window.location.protocol !== 'file:') {
+        try {
+          const res = await fetch('/api/reset', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ hard: false }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            latestBrainNodes = Array.isArray(data.brainNodes) ? data.brainNodes : latestBrainNodes;
+            latestRoutineGraph = data.graph || latestRoutineGraph;
+            renderTasksSidebar(data.tasks || [], latestBrainNodes);
+          }
+        } catch {}
+      }
+    }
+
+    async function resetDemoData() {
+      if (!window.confirm('Restaurar as 5 tarefas iniciais de demonstração e limpar novos registros desta sessão?')) {
+        return;
+      }
+      const container = document.getElementById('liveMessages');
+      if (container) container.textContent = '';
+      setBrainFeedback('', false);
       latestBrainNodes = [];
       latestRoutineGraph = null;
       if (window.location.protocol !== 'file:') {
         try {
-          const res = await fetch('/api/reset', { method: 'POST' });
+          const res = await fetch('/api/reset', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ hard: true }),
+          });
           if (res.ok) {
             const data = await res.json();
             latestBrainNodes = Array.isArray(data.brainNodes) ? data.brainNodes : [];

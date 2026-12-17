@@ -325,7 +325,7 @@ Analise a mensagem do usuário (mesmo com erros de digitação, sem acento, gír
     "horario": string | null,
     "prioridade": "urgente" | "alta" | "normal" | null,
     "contexto": "trabalho" | "pessoal" | null,
-    "acao": "concluir" | "remarcar" | "excluir" | null,
+    "acao": "concluir" | "remarcar" | "excluir" | "editar" | null,
     "periodo": "hoje" | "amanha" | "semana" | null,
     "multiplas_demandas": Array<{ "titulo": string, "data": string | null, "horario": string | null, "prioridade": string | null }>
   },
@@ -334,15 +334,16 @@ Analise a mensagem do usuário (mesmo com erros de digitação, sem acento, gír
 }
 Regras:
 - "brefing", "briefing", "meu dia", "o que eu tenho pra hoje" -> intent "gerar_briefing".
-- "anota", "adiciona", "marca", "lembra" com tarefa/reunião -> intent "adicionar_tarefa". Sempre preserve nomes de pessoas/participantes em "participante" e no "titulo" (ex: "Reunião com João").
+- "anota", "adiciona", "marca", "lembra", "tenho reunião", "vou ter reunião", "vou fazer reunião", "vou me reunir", "compromisso com" -> intent "adicionar_tarefa". Sempre preserve nomes de pessoas/empresas em "participante" e no "titulo" (ex: "Reunião com João").
 - Se o usuário listar 2 ou mais tarefas/demandas para organizar o dia ou manhã (ex: "organizar minha manhã: reunião às 09:30, revisar proposta e confirmar médico") -> intent "gerar_briefing", entropia "alta", e preencha "multiplas_demandas" com cada item extraído.
 - "pendente", "esta semana", "o que falta" -> intent "consultar_agenda".
 - "terminei", "concluí", "marca como feito" -> intent "atualizar_tarefa" com acao "concluir".
 - "exclui", "apaga", "cancela", "remove" -> intent "atualizar_tarefa" com acao "excluir".
 - "remarca", "adia", "muda horário" -> intent "atualizar_tarefa" com acao "remarcar". Quando acao for "remarcar", preencha "data" e "horario" com a nova data e/ou novo horário desejados pelo usuário.
+- Se o usuário informar com quem é uma reunião já existente ou adicionar nome/detalhe a ela (ex: "a reunião das 09:30 é com o Marcos", "o nome do fornecedor é Ana") -> intent "atualizar_tarefa" com acao "editar" e preencha "participante".
 - "travado", "sobrecarregado", "por onde começo" -> intent "pedir_proxima_acao".
 - "revisar o que sobrou", "check-out", "fechar o dia", "passar pendências para amanhã", "replanejar" -> intent "replanejar_dia".
-- "ideia", "nota solta", "me veio na mente", "lembrar de", "guardar no segundo cérebro", "brainstorm" -> intent "capturar_ideia", preenchendo "titulo" com a ideia/pensamento.
+- "ideia", "nota solta", "me veio na mente", "lembra que", "guarda essa informação", "meu nome é", "guardar no segundo cérebro", "brainstorm" (quando for informação/fato/ideia geral para guardar na memória) -> intent "capturar_ideia", preenchendo "titulo" com a informação completa.
 - Perguntas sobre nomes, com quem é uma reunião, datas, horários, ideias guardadas, conselhos de foco/produtividade ou continuação natural da conversa ("com quem vou me reunir?", "qual era minha ideia?", "como posso focar melhor?", "o que combina com minhas ideias?") -> intent "conversa_coaching".
 - Pedidos ou perguntas gerais sem relação com agenda, tarefas, compromissos, briefing diário ou foco (ex: criar roteiros turísticos, receitas, pesquisas gerais, redações, programação, clima, curiosidades, piadas) -> intent "fora_escopo". Use "ajuda_fallback" APENAS quando a mensagem for ambígua ou ininteligível.`;
 
@@ -1102,7 +1103,7 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
     }
 
     if (intent === 'atualizar_tarefa') {
-      const acao = entidades.acao || 'concluir';
+      const acao = entidades.acao || (entidades.participante ? 'editar' : 'concluir');
       const alvo =
         this.tasks.find(
           (t) =>
@@ -1112,6 +1113,34 @@ Objetivo da resposta: ${modeHint}${skillsBlock}${graphBlock}`;
         ) ||
         this.tasks.find((t) => t.status !== 'concluida' && text.includes('09:30') && t.horario === '09:30') ||
         this.tasks.find((t) => t.status !== 'concluida');
+
+      if (acao === 'editar') {
+        if (alvo) {
+          if (entidades.participante) {
+            const part = String(entidades.participante).trim();
+            alvo.participante = part;
+            if (!alvo.titulo.toLowerCase().includes(part.toLowerCase())) {
+              alvo.titulo = `${alvo.titulo} (com ${part})`;
+            }
+          }
+          if (entidades.data) alvo.data = entidades.data;
+          if (entidades.horario) alvo.horario = entidades.horario;
+        }
+        const reply = alvo
+          ? `Atualizado! Registrei os detalhes em **${alvo.titulo}** (${alvo.data || 'hoje'}${alvo.horario ? ` às ${alvo.horario}` : ''}).`
+          : 'Não encontrei esse compromisso para atualizar. Quer que eu anote como uma nova reunião?';
+        const audit = this.recordAudit({
+          intent: 'atualizar_tarefa',
+          provedor: 'groq',
+          modelo: this.groqFastModel,
+          latencia_ms: Date.now() - startTurn,
+          status: 'ok',
+          acao_executada: 'editar_detalhes_tarefa',
+          skills_ativas: turnSkills,
+          justificativa_decisao: justificativa_decisao || 'Detalhes/participante da tarefa atualizados na memória persistente.',
+        });
+        return { reply, audit, tasks: this.tasks };
+      }
 
       if (acao === 'excluir') {
         const nomeAlvo = alvo ? `${alvo.titulo} (${alvo.data}${alvo.horario ? `, ${alvo.horario}` : ''})` : entidades.titulo || 'o compromisso informado';

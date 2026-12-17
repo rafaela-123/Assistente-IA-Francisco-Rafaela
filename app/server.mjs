@@ -354,18 +354,29 @@ export function createServer() {
       }
 
       if (req.method === 'POST' && url.pathname === '/api/reset') {
-        engine.tasks = createInitialTasks();
-        engine.auditLogs = [];
+        const parsed = await readJsonBody(req).catch(() => ({}));
+        const isHardReset = Boolean(parsed && parsed.hard === true);
+
         engine.history = [];
         engine.fallbackCount = 0;
         engine.pendingConfirmation = null;
         engine.pendingSlot = null;
-        store.resetSession(sid, engine.tasks);
+
+        if (isHardReset) {
+          engine.tasks = createInitialTasks();
+          engine.brainNodes = [];
+          engine.auditLogs = [];
+          store.resetSession(sid, engine.tasks, true);
+        } else {
+          store.startNewConversation(sid);
+        }
+
         return sendJson(
           res,
           200,
           {
             ok: true,
+            hard: isHardReset,
             tasks: engine.tasks,
             brainNodes: engine.brainNodes,
             graph: buildRoutineGraph(engine.tasks, engine.brainNodes),
